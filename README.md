@@ -40,7 +40,11 @@ Use one method or the other — installing both ways gives you duplicate skills.
 ```
 /interview-me path/to/requirements.md
 /interview-me "I want to build a user auth system with OAuth"
+/interview-me #42
+/interview-me https://github.com/owner/repo/issues/42
 ```
+
+Point it at a GitHub issue and it pulls the title, body, and comments as the requirement — and offers to post the finished spec back to the issue.
 
 ---
 

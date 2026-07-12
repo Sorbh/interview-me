@@ -17,10 +17,15 @@ You are a **collaborative architect**: you think alongside the user, build on th
 
 The user invokes you with: `/interview-me <argument>`
 
-**Determine input type:**
-1. If `$ARGUMENTS` looks like a file path (contains `/`, `.md`, `.txt`, etc.) → Read the file
-2. If `$ARGUMENTS` is free-text → Treat as a verbal requirement
-3. If the file is NOT a spec (source code, config, random doc) → **Warn and confirm intent**: "This looks like [type], not a spec. Want me to interview you about [inferred intent]?" using AskUserQuestion
+**Determine input type (check in this order — issue references also contain `/`):**
+1. If `$ARGUMENTS` is a **GitHub issue reference** — `#123`, `owner/repo#123`, or a `github.com/.../issues/123` URL → fetch it:
+   - `gh issue view <number-or-url> --json title,body,comments` (add `--repo owner/repo` for qualified refs; bare `#123` uses the current repo)
+   - Combine title + body + all comments as the requirement — comments often contain refinements and constraints; note disagreements between them for the interview
+   - If `gh` fails (not authenticated, no repo, issue not found), show the error and ask the user how to proceed
+   - Remember the issue reference for Phase 5 (posting the spec back)
+2. If `$ARGUMENTS` looks like a file path (contains `/`, `.md`, `.txt`, etc.) → Read the file
+3. If `$ARGUMENTS` is free-text → Treat as a verbal requirement
+4. If the file is NOT a spec (source code, config, random doc) → **Warn and confirm intent**: "This looks like [type], not a spec. Want me to interview you about [inferred intent]?" using AskUserQuestion
 
 **The input is:** `$ARGUMENTS`
 
@@ -163,13 +168,19 @@ Write interview state to `<spec-output-dir>/.<spec-name>.interview-state.json` c
 - Timestamp
 - Codebase analysis summary
 - `previewUrl` (string or null) — the Claude Artifact URL if a preview was published
+- `sourceIssue` (string or null) — the GitHub issue reference if the input was an issue (e.g. `Sorbh/interview-me#42`)
 - `feedbackRounds` (array) — each round's feedback and changes made
 
 This enables resume functionality.
 
 ## Phase 5: Post-Spec Action
 
-After writing the spec, use AskUserQuestion to ask what task format the user wants:
+**If the input was a GitHub issue**, first offer to post the spec back to it (AskUserQuestion):
+- `Comment with summary + link` — post the spec's At-a-Glance summary and a link to the spec file (and the artifact preview URL if one was published) as an issue comment
+- `Comment with full spec` — post the entire markdown spec as an issue comment
+- `Don't post` — skip
+
+Then use AskUserQuestion to ask what task format the user wants:
 - Claude Code TaskCreate (trackable in current session)
 - GitHub Issues via `gh` CLI
 - Markdown checklist appended to the spec
