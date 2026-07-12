@@ -1,0 +1,12 @@
+{
+  "name": "interview-me",
+  "description": "Deep-dive spec interviewer that produces production-grade specs through rigorous 1-on-1 interviews",
+  "version": "1.3.0",
+  "author": {
+    "name": "Saurabh Kumar"
+  },
+  "homepage": "https://github.com/Sorbh/interview-me",
+  "repository": "https://github.com/Sorbh/interview-me",
+  "license": "MIT",
+  "keywords": ["spec", "requirements", "interview", "architecture", "planning"]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "sorbh",
+  "owner": {
+    "name": "Saurabh Kumar",
+    "email": "er.sorbh@gmail.com"
+  },
+  "description": "Claude Code plugins by Sorbh",
+  "plugins": [
+    {
+      "name": "interview-me",
+      "source": "./",
+      "description": "Deep-dive spec interviewer that produces production-grade specs through rigorous 1-on-1 interviews",
+      "version": "1.3.0",
+      "author": {
+        "name": "Saurabh Kumar"
+      },
+      "homepage": "https://github.com/Sorbh/interview-me",
+      "repository": "https://github.com/Sorbh/interview-me",
+      "license": "MIT"
+    }
+  ]
+}

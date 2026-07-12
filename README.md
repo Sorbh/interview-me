@@ -16,13 +16,24 @@ Optionally publishes a **diagram-first spec preview as a shareable Claude Artifa
 
 ## Install
 
+**As a plugin (recommended)** — one command, versioned updates:
+
+```
+/plugin marketplace add Sorbh/interview-me
+/plugin install interview-me@sorbh
+```
+
+**Manual install** — copy the skill files directly:
+
 ```bash
 mkdir -p ~/.claude/skills/interview-me
 curl -o ~/.claude/skills/interview-me/SKILL.md \
-  https://raw.githubusercontent.com/Sorbh/interview-me/main/interview-me/SKILL.md
+  https://raw.githubusercontent.com/Sorbh/interview-me/main/skills/interview-me/SKILL.md
 curl -o ~/.claude/skills/interview-me/STYLE_PRESETS.md \
-  https://raw.githubusercontent.com/Sorbh/interview-me/main/interview-me/STYLE_PRESETS.md
+  https://raw.githubusercontent.com/Sorbh/interview-me/main/skills/interview-me/STYLE_PRESETS.md
 ```
+
+Use one method or the other — installing both ways gives you duplicate skills.
 
 ## Usage
 
