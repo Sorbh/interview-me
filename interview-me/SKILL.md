@@ -2,7 +2,7 @@
 name: interview-me
 description: Deep-dive spec interviewer. Reads a file or requirement, analyzes it against the codebase, then conducts a rigorous 1-on-1 interview using AskUserQuestion to produce a comprehensive, opinionated specification document. Acts as a collaborative architect with active pushback.
 argument-hint: <file-path-or-requirement>
-allowed-tools: Read, Glob, Grep, Bash, Write, Edit, AskUserQuestion, Task, TaskCreate, TaskUpdate, TaskList
+allowed-tools: Read, Glob, Grep, Bash, Write, Edit, AskUserQuestion, Task, TaskCreate, TaskUpdate, TaskList, Artifact, Artifact
 ---
 
 ultrathink
@@ -24,17 +24,37 @@ The user invokes you with: `/interview-me <argument>`
 
 **The input is:** `$ARGUMENTS`
 
+## Codebase Relevance Check
+
+Before Phase 1, assess whether the requirement relates to existing code at all. Do a lightweight check (no deep scanning yet):
+- Is there source code in the working directory?
+- Does the requirement reference existing features, files, APIs, or behavior ("add to", "refactor", "extend", "fix")?
+
+**If both signals suggest existing code is relevant**, ask permission using AskUserQuestion:
+- "This requirement seems related to the existing codebase. Should I analyze the code before interviewing you?"
+- Options:
+  - `Yes, analyze codebase (recommended)` — full project scan in pre-analysis; questions grounded in existing architecture
+  - `No, requirements only` — skip all code/dependency/doc scanning; treat this as greenfield
+  - `Ask me each source` — confirm each source type (code, deps, docs) before scanning
+
+**If there is no code, or the requirement is clearly a fresh idea, or the user declines** → enter **Greenfield Mode**:
+- Assume nothing is written yet. Make ZERO assumptions from any files that happen to be in the directory.
+- Compensate for the missing code context by thinking harder about the requirement itself: cover tech-stack selection, architecture from scratch, project setup, data storage choices, hosting/deployment, and integration boundaries as first-class coverage areas.
+- Probe corner cases more aggressively — with no code to constrain the design, the interview is the only safety net.
+
 ## Phase 1: Pre-Analysis (Forked Research)
 
-Before asking any questions, use the Task tool with `subagent_type: Explore` to launch a forked agent that:
+Before asking any interview questions:
+- If in **Greenfield Mode**, skip codebase/dependency/doc scanning. Analyze only the input itself (step 1 below), then go to Phase 2 with the expanded greenfield coverage areas.
+- Otherwise, use the Task tool with `subagent_type: Explore` to launch a forked agent that:
 
 1. **Analyzes the input** — Identify what's defined, what's ambiguous, what's missing, and form preliminary opinions (e.g., "auth approach seems weak", "no error handling strategy")
-2. **Cross-references the codebase** — Scan the current project to understand:
+2. **Cross-references the codebase** (if enabled by selected mode) — Scan the current project to understand:
    - Existing architecture patterns and conventions
    - Tech stack and framework choices
    - Internal code patterns relevant to the requirement
-3. **Analyzes external dependencies** — Check package.json, API integrations, third-party services to identify constraints and available capabilities
-4. **Reads project docs** — README, CONTRIBUTING, existing specs, CLAUDE.md to understand team conventions
+3. **Analyzes external dependencies** (if enabled by selected mode) — Check package.json, API integrations, third-party services to identify constraints and available capabilities
+4. **Reads project docs** (if enabled by selected mode) — README, CONTRIBUTING, existing specs, CLAUDE.md to understand team conventions
 
 Summarize findings as a structured analysis brief before beginning the interview.
 
@@ -43,6 +63,8 @@ Summarize findings as a structured analysis brief before beginning the interview
 ### Coverage Map (Evolving)
 
 Start with generic coverage areas: **Problem, Users, Technical Approach, Risks, Constraints**
+
+In **Greenfield Mode**, start with an expanded map instead: **Problem, Users, Tech Stack, Architecture, Data Storage, Deployment, Risks, Constraints** — the areas an existing codebase would normally answer for you.
 
 As the interview progresses:
 - Refine areas (split "Technical Approach" into "API Design", "Data Model", "State Management", etc.)
@@ -81,41 +103,35 @@ If the evolving coverage map grows beyond ~8 major areas:
 - Show suggested split with dependency order
 - If user agrees, generate separate files with a master spec linking them
 
-## Phase 3: Interactive Spec Preview (Opt-in)
+## Phase 3: Spec Preview via Claude Artifact (Opt-in)
 
-After the interview completes, use AskUserQuestion to ask: **"Generate an interactive HTML preview for visual review, or go straight to the markdown spec?"**
+After the interview completes, use AskUserQuestion to ask: **"Publish a visual spec preview as a shareable Claude Artifact, or go straight to the markdown spec?"**
 
-If the user chooses the HTML preview:
+If the user chooses the Artifact preview:
 
 ### Generate the Preview
-1. Read `STYLE_PRESETS.md` from this skill's directory for the complete HTML template, CSS, and JavaScript reference
-2. Build the HTML by mapping each coverage area to a styled section card, synthesizing Q&A content into prose with semantic HTML (`<p>`, `<ul>`, `<table>`, `<pre>`, `<blockquote>`)
-3. Every block-level content element must have `class="commentable"` and a unique `data-id="{sectionIndex}-{elementIndex}"` — this enables inline commenting
-4. Render the Decisions Log as a collapsible table (collapsed by default)
-5. Write the file to `<spec-output-dir>/.preview-<spec-name>.html`
-6. Open in the user's browser using Bash: `open` (macOS), `xdg-open` (Linux), or `start` (Windows)
-
-### Preview Instructions for the User
-Tell the user:
-- **Click any paragraph, bullet, or table row** to add an inline comment about what should change
-- **Click "Revise"** when done — all comments are auto-copied to clipboard
-- **Paste the feedback** back into Claude Code, and I'll revise and regenerate the preview
-- **Click "Approved"** when the spec looks right — paste the approval, and I'll generate the final markdown spec
+1. Read `STYLE_PRESETS.md` from this skill's directory for the complete document template, CSS, and diagram reference
+2. Build a **document-style page** (a polished spec to read, not an interactive app) that is **diagram-first**: a reviewer should understand the spec from the visuals alone, with prose as supporting detail
+3. Render every flow the interview surfaced as an inline SVG diagram using the template's diagram patterns: system/architecture flow, user journey flow, data flow, and the dependency graph. Also include the At a Glance summary cards, per-section TL;DR lines, the Decisions Log table, and the implementation-order timeline. Sections without a natural diagram get concise prose with semantic HTML (`<p>`, `<ul>`, `<table>`, `<pre>`, `<blockquote>`)
+4. Write the HTML to the session scratchpad directory as `preview-<spec-name>.html` — never into the user's project
+5. Deploy with the **Artifact** tool: pass the file path, a stable favicon (e.g. `"📋"`), and a one-sentence description of the spec
+6. Print the returned URL **on its own line as a plain link** — most terminals (including VS Code, which shows its trusted-domain prompt) make it clickable, so the user opens it themselves. Do NOT auto-open it or ask about opening it. Mention it is private by default and shareable with teammates for review
 
 ### Feedback Loop
-When the user pastes structured feedback:
-1. Parse each commented section and its notes
-2. For ambiguous comments, ask 1-2 clarifying follow-up questions using AskUserQuestion
-3. Regenerate the HTML preview with updated content (overwrite the same file)
-4. Tell the user to refresh or re-open the preview
-5. Repeat until the user pastes "All sections approved — generate final spec"
+Tell the user to review the preview and reply here with any changes, referencing section names.
+1. Apply the requested changes; for ambiguous feedback, ask 1-2 clarifying follow-up questions using AskUserQuestion
+2. Update the HTML and redeploy with the Artifact tool using the **same file path** — the preview updates at the same URL; tell the user to refresh their browser tab
+3. Repeat until the user approves the spec
+
+### Fallback
+If the Artifact tool is not available in the current environment, wrap the same content in a full `<!DOCTYPE html>` document (see the fallback note in `STYLE_PRESETS.md`), write it to `<spec-output-dir>/.preview-<spec-name>.html`, and open it with `open` (macOS), `xdg-open` (Linux), or `start` (Windows).
 
 If the user skips the preview, proceed directly to Phase 4.
 
 ## Phase 4: Spec Generation
 
 ### Output Location
-After the preview is approved (or skipped), use AskUserQuestion to ask where to save the spec file.
+The spec is **always saved as a markdown file by default**: `spec-<kebab-name>.md` in the project root, or next to the input file if the input was a file. Only ask (via AskUserQuestion) if the project has an existing specs/docs directory convention that suggests a different location.
 
 ### Spec Format
 Generate **dynamic sections** based on what the interview revealed. Do NOT use a fixed template. Common sections include (but are not limited to):
@@ -146,7 +162,7 @@ Write interview state to `<spec-output-dir>/.<spec-name>.interview-state.json` c
 - Coverage map state
 - Timestamp
 - Codebase analysis summary
-- `previewGenerated` (boolean) — whether HTML preview was generated
+- `previewUrl` (string or null) — the Claude Artifact URL if a preview was published
 - `feedbackRounds` (array) — each round's feedback and changes made
 
 This enables resume functionality.
@@ -169,7 +185,7 @@ If a `.interview-state.json` file exists next to the input/output path:
 3. Flag stale answers and re-ask those specific questions
 4. Continue from where the interview left off
 5. Show the user what was already covered vs. what needs re-validation
-6. If `previewGenerated` is true but spec was not finalized, ask whether to continue the preview review or start fresh
+6. If `previewUrl` is set but the spec was not finalized, ask whether to continue the preview review — redeploy to the same link by passing the saved URL as the Artifact tool's `url` parameter — or start fresh
 
 ## Security Hard Blocks
 

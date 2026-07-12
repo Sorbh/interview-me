@@ -1,11 +1,16 @@
 ---
 name: spec-preview-style
-description: HTML template and styling reference for interview-me spec preview generation. This is NOT a skill — it is a resource file read by the interview-me skill during HTML preview generation.
+description: Document template, styling, and SVG diagram reference for the interview-me spec preview published as a Claude Artifact. This is NOT a skill — it is a resource file read by the interview-me skill during preview generation.
 ---
 
-# Spec Preview: HTML Template & Style Reference
+# Spec Preview: Document Template & Diagram Reference
 
-Claude reads this file when generating an interactive HTML spec preview. Follow the template structure exactly, replacing `{{PLACEHOLDER}}` markers with interview content.
+Claude reads this file when generating the spec preview for the Artifact tool. The preview is a **diagram-first document**: a reviewer should grasp the spec from the visuals alone, with prose as supporting detail. It is a page to *read and share*, not an interactive app — no comment boxes, no clipboard actions, no buttons.
+
+**Artifact compatibility rules (hard constraints):**
+- The Artifact tool wraps the file in its own `<!doctype html>…<head>…</head><body>` skeleton. Write ONLY page content: start with `<title>`, then one `<style>` block, then the document markup. NO `<!DOCTYPE>`, `<html>`, `<head>`, or `<body>` tags.
+- Strict CSP: no external requests of any kind — no web fonts, no CDN scripts, no remote images. System font stack only; all diagrams are inline SVG.
+- Responsive: relative units, `max-width:100%`. Every diagram and table sits inside a `.diagram-wrap` / `.table-wrap` with `overflow-x: auto` — the page body must never scroll horizontally.
 
 ## Design Tokens
 
@@ -15,7 +20,6 @@ Claude reads this file when generating an interactive HTML spec preview. Follow 
   --bg-primary: #0a0f1c;
   --bg-section: #111827;
   --bg-card: #1a2236;
-  --bg-input: #0d1424;
 
   /* Text */
   --text-primary: #f1f5f9;
@@ -28,26 +32,311 @@ Claude reads this file when generating an interactive HTML spec preview. Follow 
   --accent-muted: rgba(0, 212, 170, 0.15);
 
   /* Status */
-  --status-approved: #22c55e;
-  --status-approved-bg: rgba(34, 197, 94, 0.1);
-  --status-changes: #eab308;
-  --status-changes-bg: rgba(234, 179, 8, 0.1);
-  --status-pending: #64748b;
+  --warn: #f59e0b;
+  --danger: #ef4444;
+  --info: #60a5fa;
 
-  /* Layout */
-  --section-max-width: 900px;
-  --border-radius: 12px;
-  --transition: 0.3s ease;
+  /* Borders & radius */
+  --border: rgba(148, 163, 184, 0.15);
+  --radius: 12px;
 
-  /* Typography */
-  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  /* Typography — system stack only (Artifact CSP blocks web fonts) */
+  --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Cascadia Code', monospace;
 }
 ```
 
-## Complete HTML Template
+## Page Template
 
-Claude MUST use this exact structure. Replace `{{PLACEHOLDER}}` markers with generated content.
+Replace `{{PLACEHOLDER}}` markers with generated content.
+
+```html
+<title>{{SPEC_TITLE}} — Spec</title>
+<style>
+  :root { /* paste Design Tokens block here */ }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.7;
+    padding: 2.5rem 1rem 4rem;
+  }
+
+  main { max-width: 860px; margin: 0 auto; }
+
+  /* ============ HERO HEADER ============ */
+  .hero { margin-bottom: 2.5rem; }
+  .hero h1 { font-size: 2rem; line-height: 1.2; letter-spacing: -0.02em; }
+  .hero .subtitle { color: var(--text-secondary); margin-top: 0.5rem; max-width: 60ch; }
+  .meta-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1rem; }
+  .chip {
+    font-size: 0.78rem; font-weight: 600; padding: 4px 12px; border-radius: 999px;
+    background: var(--accent-muted); color: var(--accent); border: 1px solid transparent;
+  }
+  .chip.warn { background: rgba(245, 158, 11, 0.15); color: var(--warn); }
+  .chip.info { background: rgba(96, 165, 250, 0.15); color: var(--info); }
+  .chip.muted { background: transparent; color: var(--text-muted); border-color: var(--border); }
+
+  /* ============ AT A GLANCE ============ */
+  .glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 1.75rem; }
+  .glance-card {
+    background: var(--bg-section); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1rem 1.2rem;
+  }
+  .glance-card .label {
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--accent); margin-bottom: 0.3rem;
+  }
+  .glance-card .value { font-size: 0.92rem; color: var(--text-primary); line-height: 1.5; }
+  .glance-card.risk .label { color: var(--warn); }
+
+  /* ============ SECTIONS ============ */
+  .section {
+    background: var(--bg-section); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 2rem; margin: 1.75rem 0;
+  }
+  .section h2 {
+    font-size: 1.35rem; margin-bottom: 1rem; letter-spacing: -0.01em;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section h2::before { content: ''; width: 4px; height: 1.1em; background: var(--accent); border-radius: 2px; }
+  .section h3 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem; color: var(--text-secondary); }
+  .section-tldr {
+    font-size: 0.95rem; color: var(--text-secondary); font-style: italic;
+    border-left: 3px solid var(--accent); padding-left: 0.9rem; margin: 0 0 1rem;
+  }
+  .section p { margin: 0.6rem 0; }
+  .section ul, .section ol { margin: 0.6rem 0 0.6rem 1.4rem; }
+  .section li { margin: 0.3rem 0; }
+  code { font-family: var(--font-mono); font-size: 0.88em; background: var(--bg-card); padding: 2px 6px; border-radius: 4px; }
+  pre { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; margin: 0.75rem 0; }
+  pre code { background: none; padding: 0; }
+  blockquote { border-left: 3px solid var(--accent); padding-left: 1rem; color: var(--text-secondary); margin: 0.75rem 0; }
+
+  /* ============ DIAGRAMS ============ */
+  .diagram-wrap { overflow-x: auto; margin: 1.25rem 0; padding: 1rem 0.25rem; }
+  .diagram-wrap svg { display: block; margin: 0 auto; min-width: 480px; max-width: 100%; height: auto; }
+  .diagram-caption { text-align: center; color: var(--text-muted); font-size: 0.82rem; margin-top: 0.25rem; }
+
+  /* ============ TABLES ============ */
+  .table-wrap { overflow-x: auto; margin: 0.75rem 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+  th { text-align: left; color: var(--text-secondary); font-weight: 600; }
+  th, td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tbody tr:hover { background: rgba(148, 163, 184, 0.05); }
+
+  /* ============ DECISIONS LOG (collapsible, no JS) ============ */
+  details { border: 1px solid var(--border); border-radius: 8px; margin: 0.75rem 0; }
+  summary { cursor: pointer; padding: 12px 16px; font-weight: 600; color: var(--text-secondary); }
+  summary:hover { color: var(--text-primary); }
+  details[open] summary { border-bottom: 1px solid var(--border); }
+  details .table-wrap { padding: 0 16px 12px; }
+
+  /* ============ TIMELINE (implementation order) ============ */
+  .timeline { list-style: none; margin: 1rem 0 0 0; padding: 0; }
+  .timeline li { position: relative; padding: 0 0 1.5rem 2.2rem; }
+  .timeline li::before {
+    content: attr(data-step); position: absolute; left: 0; top: 0;
+    width: 26px; height: 26px; border-radius: 50%; background: var(--accent-muted);
+    color: var(--accent); font-size: 0.78rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .timeline li:not(:last-child)::after {
+    content: ''; position: absolute; left: 12px; top: 30px; bottom: 4px;
+    width: 2px; background: var(--border);
+  }
+  .timeline .step-title { font-weight: 600; }
+  .timeline .step-detail { color: var(--text-secondary); font-size: 0.9rem; }
+
+  @media (max-width: 768px) {
+    body { padding: 1.5rem 0.75rem 3rem; }
+    .section { padding: 1.25rem; }
+    .hero h1 { font-size: 1.5rem; }
+  }
+</style>
+
+<main>
+  <!-- Hero -->
+  <header class="hero">
+    <h1>{{SPEC_TITLE}}</h1>
+    <p class="subtitle">{{ONE_SENTENCE_SUMMARY}}</p>
+    <div class="meta-chips">
+      <span class="chip">Draft for review</span>
+      <span class="chip info">{{N_SECTIONS}} sections</span>
+      <span class="chip muted">{{DATE}}</span>
+      <!-- One chip per notable flag, e.g. <span class="chip warn">2 open risks</span> -->
+    </div>
+  </header>
+
+  <!-- At a Glance: the 10-second read. 3-4 cards max. -->
+  <div class="glance">
+    <div class="glance-card"><div class="label">Problem</div><div class="value">{{PROBLEM_ONE_LINER}}</div></div>
+    <div class="glance-card"><div class="label">Approach</div><div class="value">{{APPROACH_ONE_LINER}}</div></div>
+    <div class="glance-card"><div class="label">Stack</div><div class="value">{{STACK_ONE_LINER}}</div></div>
+    <div class="glance-card risk"><div class="label">Top Risk</div><div class="value">{{TOP_RISK_ONE_LINER}}</div></div>
+  </div>
+
+  <!-- FIRST section is always the big-picture flow diagram -->
+  <section class="section">
+    <h2>How It Works</h2>
+    <div class="diagram-wrap">{{MAIN_FLOW_SVG}}</div>
+    <p class="diagram-caption">{{MAIN_FLOW_CAPTION}}</p>
+    <p>{{TWO_TO_FOUR_SENTENCE_OVERVIEW}}</p>
+  </section>
+
+  {{SECTIONS}}
+  <!-- One .section per coverage area. Every section opens with a one-line TL;DR:
+       <p class="section-tldr">{{ONE_LINE_GIST}}</p>
+       Diagram-first: if the area describes a flow, sequence, or structure, the
+       SVG diagram comes right after the TL;DR, then 2-5 sentences of prose.
+       Only areas with no natural visual get prose/list/table alone. -->
+
+  <!-- Decisions Log -->
+  <section class="section">
+    <h2>Decisions Log</h2>
+    <details>
+      <summary>{{N_DECISIONS}} decisions recorded — expand to view</summary>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Topic</th><th>Decision</th><th>Rationale</th></tr></thead>
+          <tbody>{{DECISION_ROWS}}</tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <!-- Implementation Order -->
+  <section class="section">
+    <h2>Implementation Order</h2>
+    <div class="diagram-wrap">{{DEPENDENCY_GRAPH_SVG}}</div>
+    <p class="diagram-caption">Component dependency graph — build left to right</p>
+    <ol class="timeline">
+      {{TIMELINE_ITEMS}}
+      <!-- <li data-step="1"><span class="step-title">Title</span><br><span class="step-detail">What and why</span></li> -->
+    </ol>
+  </section>
+</main>
+```
+
+## SVG Diagram Reference
+
+Diagrams are the heart of the preview. Draw every flow the interview surfaced:
+
+| Interview content | Diagram to draw |
+|---|---|
+| System / architecture description | Horizontal component flow (client → API → services → storage) |
+| User stories / journeys | Left-to-right user flow with decision branches |
+| Data lifecycle | Data flow with store shapes |
+| Error handling paths | Branch diagram off the happy path (danger-colored edges) |
+| Dependency graph & build order | Layered DAG, left to right |
+
+### Shared conventions
+
+Every diagram SVG uses a `viewBox` (no fixed width/height attributes), inherits page fonts via CSS, and defines one arrowhead marker:
+
+```html
+<svg viewBox="0 0 760 {{H}}" role="img" aria-label="{{DESCRIPTION}}">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <!-- edges first (under nodes), then nodes -->
+</svg>
+```
+
+**Node shapes** (all text centered with `text-anchor="middle" dominant-baseline="middle"`, `font-size="13"`, `fill="#f1f5f9"`):
+
+```html
+<!-- Process step: rounded rect. Width ≈ 9px per label character + 32px, min 110 -->
+<g>
+  <rect x="20" y="20" width="130" height="46" rx="10" fill="#1a2236" stroke="rgba(0,212,170,0.4)"/>
+  <text x="85" y="43" text-anchor="middle" dominant-baseline="middle" font-size="13" fill="#f1f5f9">Label</text>
+</g>
+
+<!-- Start / end: same rect but accent fill -->
+<rect ... fill="rgba(0,212,170,0.15)" stroke="#00d4aa"/> <!-- text fill="#00d4aa" -->
+
+<!-- Decision: diamond -->
+<g>
+  <path d="M340,20 L410,53 L340,86 L270,53 Z" fill="#1a2236" stroke="rgba(245,158,11,0.6)"/>
+  <text x="340" y="53" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#f59e0b">valid?</text>
+</g>
+
+<!-- Data store: rect with double bottom border feel -->
+<rect ... fill="#1a2236" stroke="rgba(96,165,250,0.5)" rx="4"/> <!-- text fill="#60a5fa" -->
+
+<!-- External system: dashed border -->
+<rect ... fill="none" stroke="#64748b" stroke-dasharray="5 4" rx="10"/> <!-- text fill="#94a3b8" -->
+```
+
+**Edges** — straight or elbow paths with the arrow marker; label edges where the branch matters:
+
+```html
+<path d="M150,43 L270,53" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="210" y="38" text-anchor="middle" font-size="11" fill="#94a3b8">yes</text>
+<!-- Error/failure edges: stroke="#ef4444", label in the same red -->
+```
+
+### Layout rules
+
+1. Flow left to right; ~56px horizontal gap between nodes, ~40px vertical gap between rows.
+2. More than 5 nodes in a row → wrap to a second row with an elbow connector, or grow the viewBox width (the `.diagram-wrap` scrolls horizontally).
+3. Branches: happy path stays on the main horizontal axis; alternatives branch below; error paths in `--danger` red.
+4. Dependency graph: group nodes into vertical layers by build order (layer 0 = no dependencies, leftmost); edges always point right.
+5. Keep labels short (1–3 words); put detail in the section prose, not the diagram.
+6. Size the viewBox to the content — no dead space. Height = rows × 86 + 20.
+
+### Worked example — request flow with validation branch
+
+```html
+<div class="diagram-wrap">
+<svg viewBox="0 0 740 150" role="img" aria-label="Request flow: client to API, validation branch, then database">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <path d="M130,45 L180,45" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M290,45 L340,45" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M470,45 L520,45" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <text x="495" y="38" text-anchor="middle" font-size="11" fill="#94a3b8">valid</text>
+  <path d="M405,78 L405,110 L340,110" stroke="#ef4444" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <text x="440" y="102" text-anchor="middle" font-size="11" fill="#ef4444">invalid</text>
+
+  <g><rect x="20" y="22" width="110" height="46" rx="10" fill="rgba(0,212,170,0.15)" stroke="#00d4aa"/>
+     <text x="75" y="45" text-anchor="middle" dominant-baseline="middle" font-size="13" fill="#00d4aa">Client</text></g>
+  <g><rect x="180" y="22" width="110" height="46" rx="10" fill="#1a2236" stroke="rgba(0,212,170,0.4)"/>
+     <text x="235" y="45" text-anchor="middle" dominant-baseline="middle" font-size="13" fill="#f1f5f9">API</text></g>
+  <g><path d="M405,22 L470,45 L405,68 L340,45 Z" fill="#1a2236" stroke="rgba(245,158,11,0.6)"/>
+     <text x="405" y="45" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#f59e0b">valid?</text></g>
+  <g><rect x="520" y="22" width="120" height="46" rx="4" fill="#1a2236" stroke="rgba(96,165,250,0.5)"/>
+     <text x="580" y="45" text-anchor="middle" dominant-baseline="middle" font-size="13" fill="#60a5fa">Database</text></g>
+  <g><rect x="220" y="88" width="120" height="44" rx="10" fill="#1a2236" stroke="rgba(239,68,68,0.5)"/>
+     <text x="280" y="110" text-anchor="middle" dominant-baseline="middle" font-size="13" fill="#ef4444">400 error</text></g>
+</svg>
+</div>
+<p class="diagram-caption">Request validation flow</p>
+```
+
+## Section Content Generation Rules
+
+The page is built for skimming — a reviewer should get the gist in three levels: **(1)** hero + At a Glance cards ≈ 10 seconds, **(2)** flow diagrams + section TL;DRs ≈ 1 minute, **(3)** full prose only where they care.
+
+1. **At a Glance** — 3-4 cards, one line each: Problem, Approach, Stack, Top Risk. Ruthlessly short.
+2. **How It Works** — always the first section, always has the main flow diagram. Generated from the requirement + pre-analysis summary.
+3. **Every section starts with `<p class="section-tldr">`** — one sentence capturing that section's gist.
+4. **Goals & Non-Goals** — Goals as `<ul>`, Non-Goals as a separate `<ul>` under an `<h3>`.
+5. **One section per coverage area** — Technical Design, API Design, Data Model, Error Handling, etc. Diagram right after the TL;DR when the area has flow or structure; otherwise concise prose, lists, or tables.
+6. **Decisions Log** — collapsible `<details>` table: #, Topic, Decision, Rationale. Collapsed by default.
+7. **Implementation Order** — dependency graph SVG + the `.timeline` ordered list.
+
+## Local-File Fallback
+
+If the Artifact tool is unavailable and the preview is written as a local HTML file instead, wrap the exact same content in a full document:
 
 ```html
 <!DOCTYPE html>
@@ -55,615 +344,10 @@ Claude MUST use this exact structure. Replace `{{PLACEHOLDER}}` markers with gen
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <title>{{SPEC_TITLE}} — Spec Preview</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <style>
-    /* ============ RESET ============ */
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-
-    /* ============ DESIGN TOKENS ============ */
-    /* Paste the :root block from Design Tokens above */
-
-    /* ============ BASE ============ */
-    body {
-      background: var(--bg-primary);
-      color: var(--text-primary);
-      font-family: var(--font-body);
-      font-size: 1rem;
-      line-height: 1.7;
-      min-height: 100vh;
-      padding: 2rem 1rem 6rem;
-    }
-
-    /* ============ PROGRESS BAR ============ */
-    .progress-bar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 14px 16px;
-      background: rgba(10, 15, 28, 0.95);
-      backdrop-filter: blur(12px);
-      z-index: 100;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .progress-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--status-pending);
-      cursor: pointer;
-      transition: all var(--transition);
-      border: none;
-      padding: 0;
-    }
-    .progress-dot:hover { transform: scale(1.3); background: var(--text-secondary); }
-    .progress-dot.active { background: var(--accent); transform: scale(1.4); }
-    .progress-dot.has-comments { background: var(--status-changes); }
-
-    /* ============ SECTIONS ============ */
-    .section {
-      max-width: var(--section-max-width);
-      margin: 2.5rem auto;
-      padding: 2.5rem;
-      background: var(--bg-section);
-      border-radius: var(--border-radius);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      opacity: 0;
-      transform: translateY(20px);
-      transition: opacity 0.5s ease, transform 0.5s ease;
-    }
-    .section.visible { opacity: 1; transform: translateY(0); }
-    .section:first-child { margin-top: 5rem; }
-    .section h2 {
-      font-size: 1.6rem;
-      font-weight: 700;
-      margin-bottom: 1.25rem;
-      color: var(--accent);
-      letter-spacing: -0.01em;
-    }
-    .section h3 {
-      font-size: 1.15rem;
-      font-weight: 600;
-      margin: 1.5rem 0 0.75rem;
-      color: var(--text-primary);
-    }
-
-    /* ============ COMMENTABLE CONTENT ============ */
-    .commentable {
-      position: relative;
-      padding-left: 12px;
-      border-left: 3px solid transparent;
-      transition: border-color var(--transition), background var(--transition);
-      cursor: pointer;
-      border-radius: 0 4px 4px 0;
-    }
-    .commentable:hover {
-      border-left-color: var(--accent-muted);
-      background: rgba(0, 212, 170, 0.03);
-    }
-    .commentable.has-comment {
-      border-left-color: var(--status-changes);
-      background: var(--status-changes-bg);
-    }
-    .commentable.has-comment::after {
-      content: '\1F4AC';
-      position: absolute;
-      top: 2px;
-      right: 8px;
-      font-size: 0.75rem;
-      opacity: 0.7;
-    }
-
-    /* ============ COMMENT BOX ============ */
-    .comment-box {
-      margin: 8px 0 12px 12px;
-      padding: 12px;
-      background: var(--bg-input);
-      border: 1px solid rgba(234, 179, 8, 0.3);
-      border-radius: 8px;
-      display: none;
-    }
-    .comment-box.open { display: block; }
-    .comment-box textarea {
-      width: 100%;
-      min-height: 60px;
-      padding: 8px;
-      background: var(--bg-card);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 6px;
-      color: var(--text-primary);
-      font-family: var(--font-body);
-      font-size: 0.875rem;
-      line-height: 1.5;
-      resize: vertical;
-    }
-    .comment-box textarea:focus { outline: none; border-color: var(--status-changes); }
-    .comment-box-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-      justify-content: flex-end;
-    }
-    .comment-box-actions button {
-      padding: 4px 14px;
-      border-radius: 6px;
-      border: none;
-      font-size: 0.8rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all var(--transition);
-    }
-    .btn-save-comment {
-      background: var(--status-changes);
-      color: var(--bg-primary);
-    }
-    .btn-save-comment:hover { filter: brightness(1.1); }
-    .btn-remove-comment {
-      background: transparent;
-      color: var(--text-muted);
-      border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    }
-    .btn-remove-comment:hover { color: var(--text-secondary); }
-
-    /* ============ CONTENT TYPOGRAPHY ============ */
-    .section-content p { margin: 0.75rem 0; color: var(--text-secondary); }
-    .section-content ul, .section-content ol { padding-left: 1.5rem; margin: 0.75rem 0; }
-    .section-content li { margin: 0.4rem 0; color: var(--text-secondary); }
-    .section-content code {
-      background: var(--bg-card);
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-family: var(--font-mono);
-      font-size: 0.88rem;
-      color: var(--accent);
-    }
-    .section-content pre {
-      background: var(--bg-input);
-      padding: 1rem 1.25rem;
-      border-radius: 8px;
-      overflow-x: auto;
-      margin: 1rem 0;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      line-height: 1.6;
-      color: var(--text-secondary);
-      border: 1px solid rgba(255, 255, 255, 0.04);
-    }
-    .section-content blockquote {
-      border-left: 3px solid var(--accent);
-      padding: 0.5rem 1rem;
-      margin: 1rem 0;
-      background: var(--accent-muted);
-      border-radius: 0 8px 8px 0;
-      color: var(--text-secondary);
-    }
-
-    /* ============ TABLES ============ */
-    .section-content table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
-    .section-content th, .section-content td {
-      padding: 0.7rem 1rem;
-      text-align: left;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .section-content th {
-      color: var(--accent);
-      font-weight: 600;
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .section-content td { color: var(--text-secondary); }
-    .section-content tr:hover td { background: rgba(255, 255, 255, 0.02); }
-
-    /* ============ COLLAPSIBLE (Decisions Log) ============ */
-    .collapsible-toggle {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      color: var(--accent);
-      font-weight: 600;
-      font-size: 1.15rem;
-      margin: 1.5rem 0 0.75rem;
-      background: none;
-      border: none;
-      font-family: var(--font-body);
-    }
-    .collapsible-toggle:hover { color: var(--accent-hover); }
-    .collapsible-toggle .arrow {
-      transition: transform var(--transition);
-      font-size: 0.75rem;
-    }
-    .collapsible-toggle.expanded .arrow { transform: rotate(90deg); }
-    .collapsible-content {
-      max-height: 0;
-      overflow: hidden;
-      transition: max-height 0.4s ease;
-    }
-    .collapsible-content.expanded { max-height: 2000px; }
-
-    /* ============ ACTION BAR ============ */
-    .action-bar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 16px;
-      padding: 16px 20px;
-      background: rgba(10, 15, 28, 0.95);
-      backdrop-filter: blur(12px);
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      z-index: 100;
-    }
-    .comment-count {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      margin-right: 8px;
-    }
-    .comment-count strong { color: var(--status-changes); }
-    .btn {
-      padding: 10px 28px;
-      border: none;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all var(--transition);
-      font-family: var(--font-body);
-    }
-    .btn:hover { transform: translateY(-1px); }
-    .btn-revise {
-      background: var(--status-changes);
-      color: var(--bg-primary);
-    }
-    .btn-revise:hover { filter: brightness(1.1); }
-    .btn-revise:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-    .btn-approve {
-      background: transparent;
-      border: 2px solid var(--status-approved);
-      color: var(--status-approved);
-    }
-    .btn-approve:hover { background: var(--status-approved-bg); }
-
-    /* ============ TOAST ============ */
-    .toast {
-      position: fixed;
-      bottom: 80px;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: var(--bg-card);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: var(--accent);
-      padding: 12px 24px;
-      border-radius: 8px;
-      font-weight: 500;
-      font-size: 0.9rem;
-      opacity: 0;
-      transition: all 0.3s ease;
-      pointer-events: none;
-      z-index: 200;
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    /* ============ ANIMATIONS ============ */
-    .section:nth-child(1) { transition-delay: 0s; }
-    .section:nth-child(2) { transition-delay: 0.08s; }
-    .section:nth-child(3) { transition-delay: 0.16s; }
-    .section:nth-child(4) { transition-delay: 0.24s; }
-    .section:nth-child(5) { transition-delay: 0.32s; }
-    .section:nth-child(6) { transition-delay: 0.4s; }
-    .section:nth-child(7) { transition-delay: 0.48s; }
-    .section:nth-child(8) { transition-delay: 0.56s; }
-
-    /* ============ REDUCED MOTION ============ */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.1s !important;
-        scroll-behavior: auto !important;
-      }
-      .section { opacity: 1; transform: none; }
-    }
-
-    /* ============ RESPONSIVE ============ */
-    @media (max-width: 768px) {
-      body { padding: 1rem 0.5rem 5rem; }
-      .section { padding: 1.5rem; margin: 1.5rem auto; }
-      .section h2 { font-size: 1.3rem; }
-      .action-bar { flex-wrap: wrap; padding: 12px 16px; }
-      .btn { padding: 8px 20px; font-size: 0.88rem; }
-    }
-  </style>
+  <!-- move the <title> and <style> here -->
 </head>
 <body>
-
-  <!-- Progress Bar -->
-  <nav class="progress-bar" role="navigation" aria-label="Section navigation">
-    {{PROGRESS_DOTS}}
-    <!-- Generate one per section:
-    <button class="progress-dot" data-index="0" title="Section Title" aria-label="Go to Section Title"></button>
-    -->
-  </nav>
-
-  <!-- Sections -->
-  <main>
-    {{SECTIONS}}
-    <!-- Generate one per coverage area. Structure for each section:
-
-    <section class="section" id="section-0" data-index="0">
-      <h2>Section Title</h2>
-      <div class="section-content">
-        <p class="commentable" data-id="0-0">Paragraph text here...</p>
-        <ul>
-          <li class="commentable" data-id="0-1">Bullet point text...</li>
-          <li class="commentable" data-id="0-2">Another bullet...</li>
-        </ul>
-        <pre class="commentable" data-id="0-3"><code>code block here</code></pre>
-        <table>
-          <thead><tr><th>Col 1</th><th>Col 2</th></tr></thead>
-          <tbody>
-            <tr class="commentable" data-id="0-4"><td>Cell</td><td>Cell</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    For the Decisions Log section, use collapsible:
-
-    <section class="section" id="section-N" data-index="N">
-      <h2>Decisions Log</h2>
-      <div class="section-content">
-        <button class="collapsible-toggle" onclick="toggleCollapse(this)">
-          <span class="arrow">&#9654;</span> Show Decisions (X entries)
-        </button>
-        <div class="collapsible-content">
-          <table>...</table>
-        </div>
-      </div>
-    </section>
-    -->
-  </main>
-
-  <!-- Action Bar -->
-  <footer class="action-bar">
-    <span class="comment-count"><strong id="comment-count">0</strong> comments</span>
-    <button class="btn btn-revise" id="btn-revise" onclick="revise()" disabled>Revise</button>
-    <button class="btn btn-approve" onclick="approve()">Approved</button>
-  </footer>
-
-  <!-- Toast -->
-  <div class="toast" id="toast"></div>
-
-  <script>
-    // ============ STATE ============
-    const comments = new Map(); // key: data-id, value: { text, snippet }
-    const sections = document.querySelectorAll('.section');
-    const dots = document.querySelectorAll('.progress-dot');
-    let currentSection = 0;
-
-    // ============ INTERSECTION OBSERVER ============
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        // Fade-in animation
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-        }
-        // Track current section for progress dots
-        if (entry.isIntersecting && entry.intersectionRatio > 0.3) {
-          const idx = [...sections].indexOf(entry.target);
-          if (idx !== -1) {
-            currentSection = idx;
-            updateDots();
-          }
-        }
-      });
-    }, { threshold: [0, 0.3] });
-    sections.forEach(s => observer.observe(s));
-
-    function updateDots() {
-      dots.forEach((dot, i) => {
-        dot.classList.toggle('active', i === currentSection);
-      });
-    }
-
-    // ============ NAVIGATION ============
-    dots.forEach((dot, i) => {
-      dot.addEventListener('click', () => {
-        sections[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'TEXTAREA') return;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        if (currentSection < sections.length - 1) {
-          sections[currentSection + 1].scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }
-      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-        e.preventDefault();
-        if (currentSection > 0) {
-          sections[currentSection - 1].scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }
-    });
-
-    // ============ INLINE COMMENTING ============
-    document.querySelectorAll('.commentable').forEach(el => {
-      el.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const id = el.dataset.id;
-        let box = el.nextElementSibling;
-        if (!box || !box.classList.contains('comment-box')) {
-          box = document.createElement('div');
-          box.className = 'comment-box';
-          box.innerHTML = `
-            <textarea placeholder="What should change here?">${comments.has(id) ? comments.get(id).text : ''}</textarea>
-            <div class="comment-box-actions">
-              <button class="btn-remove-comment" onclick="removeComment('${id}', this)">Remove</button>
-              <button class="btn-save-comment" onclick="saveComment('${id}', this)">Save</button>
-            </div>
-          `;
-          el.after(box);
-        }
-        box.classList.toggle('open');
-        if (box.classList.contains('open')) {
-          box.querySelector('textarea').focus();
-        }
-      });
-    });
-
-    function saveComment(id, btnEl) {
-      const box = btnEl.closest('.comment-box');
-      const textarea = box.querySelector('textarea');
-      const text = textarea.value.trim();
-      if (!text) return removeComment(id, btnEl);
-
-      const el = document.querySelector(`[data-id="${id}"]`);
-      const snippet = el.textContent.substring(0, 80).trim();
-      comments.set(id, { text, snippet });
-      el.classList.add('has-comment');
-      box.classList.remove('open');
-      updateCommentCount();
-      updateDotComments();
-    }
-
-    function removeComment(id, btnEl) {
-      const box = btnEl.closest('.comment-box');
-      const el = document.querySelector(`[data-id="${id}"]`);
-      comments.delete(id);
-      el.classList.remove('has-comment');
-      box.classList.remove('open');
-      box.querySelector('textarea').value = '';
-      updateCommentCount();
-      updateDotComments();
-    }
-
-    function updateCommentCount() {
-      const count = comments.size;
-      document.getElementById('comment-count').textContent = count;
-      document.getElementById('btn-revise').disabled = count === 0;
-    }
-
-    function updateDotComments() {
-      dots.forEach((dot, i) => {
-        const section = sections[i];
-        const sectionId = section.dataset.index;
-        const hasComments = [...comments.keys()].some(k => k.startsWith(sectionId + '-'));
-        dot.classList.toggle('has-comments', hasComments);
-      });
-    }
-
-    // ============ COLLAPSIBLE ============
-    function toggleCollapse(btn) {
-      btn.classList.toggle('expanded');
-      const content = btn.nextElementSibling;
-      content.classList.toggle('expanded');
-    }
-
-    // ============ FEEDBACK COLLECTION ============
-    function collectFeedback() {
-      const sectionMap = {};
-      comments.forEach((val, key) => {
-        const sectionIdx = key.split('-')[0];
-        const section = document.getElementById('section-' + sectionIdx);
-        const title = section ? section.querySelector('h2').textContent : 'Unknown';
-        if (!sectionMap[title]) sectionMap[title] = [];
-        sectionMap[title].push(val);
-      });
-
-      let feedback = '## Spec Feedback\n\n';
-      document.querySelectorAll('.section h2').forEach(h2 => {
-        const title = h2.textContent;
-        if (sectionMap[title]) {
-          feedback += `### Section: ${title}\n`;
-          sectionMap[title].forEach(c => {
-            feedback += `- "${c.text}" (on: "${c.snippet}...")\n`;
-          });
-          feedback += '\n';
-        }
-      });
-      return feedback;
-    }
-
-    // ============ ACTIONS ============
-    function revise() {
-      const feedback = collectFeedback();
-      copyToClipboard(feedback, 'Comments copied! Paste in Claude Code to revise.');
-    }
-
-    function approve() {
-      copyToClipboard(
-        'All sections approved — generate final spec.',
-        '"Approved" copied! Paste in Claude Code.'
-      );
-    }
-
-    function copyToClipboard(text, message) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(message)).catch(() => fallbackCopy(text, message));
-      } else {
-        fallbackCopy(text, message);
-      }
-    }
-
-    function fallbackCopy(text, message) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.cssText = 'position:fixed;left:-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); showToast(message); }
-      catch { showToast('Copy failed — please select and copy manually.'); }
-      document.body.removeChild(ta);
-    }
-
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 3000);
-    }
-
-    // ============ INIT ============
-    updateDots();
-    updateCommentCount();
-  </script>
+  <!-- <main> content here -->
 </body>
 </html>
-```
-
-## Section Content Generation Rules
-
-Claude maps interview content to sections as follows:
-
-1. **Title / Overview** — First section. Generated from input requirement + pre-analysis summary. Include `data-index="0"`. Comment box targets on paragraphs.
-2. **Goals & Non-Goals** — From interview Q&A about scope. Goals as `<ul>`, Non-Goals as separate `<ul>` under `<h3>`.
-3. **One section per coverage area** — Technical Design, API Design, Data Model, Error Handling, etc. Each gets its own section card. Content from Q&A pairs synthesized into prose with `<p>`, `<ul>`, `<code>`, `<pre>` as appropriate.
-4. **Decisions Log** — Use the collapsible pattern. Render as an HTML `<table>` with columns: #, Topic, Decision, Rationale. Collapsed by default.
-5. **Implementation Order** — Styled `<ol>` with nested structure showing dependency chain.
-
-### data-id Convention
-
-Every `.commentable` element gets a `data-id` of `{sectionIndex}-{elementIndex}` (e.g., `"2-0"`, `"2-1"`, `"3-0"`). This lets the JS map comments back to their section for the feedback format.
-
-## Progress Dot Template
-
-Generate one `<button>` per section inside `.progress-bar`:
-
-```html
-<button class="progress-dot" data-index="{{INDEX}}" title="{{SECTION_TITLE}}" aria-label="Go to {{SECTION_TITLE}}"></button>
 ```
