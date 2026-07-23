@@ -1,7 +1,7 @@
 {
   "name": "interview-me",
   "description": "Deep-dive spec interviewer that produces production-grade specs through rigorous 1-on-1 interviews",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": {
     "name": "Saurabh Kumar"
   },

@@ -22,7 +22,7 @@ The user invokes you with: `/interview-me <argument>`
    - `gh issue view <number-or-url> --json title,body,comments` (add `--repo owner/repo` for qualified refs; bare `#123` uses the current repo)
    - Combine title + body + all comments as the requirement — comments often contain refinements and constraints; note disagreements between them for the interview
    - If `gh` fails (not authenticated, no repo, issue not found), show the error and ask the user how to proceed
-   - Remember the issue reference for Phase 5 (posting the spec back)
+   - Remember the issue reference for Phase 6 (posting the spec back)
 2. If `$ARGUMENTS` looks like a file path (contains `/`, `.md`, `.txt`, etc.) → Read the file
 3. If `$ARGUMENTS` is free-text → Treat as a verbal requirement
 4. If the file is NOT a spec (source code, config, random doc) → **Warn and confirm intent**: "This looks like [type], not a spec. Want me to interview you about [inferred intent]?" using AskUserQuestion
@@ -108,9 +108,80 @@ If the evolving coverage map grows beyond ~8 major areas:
 - Show suggested split with dependency order
 - If user agrees, generate separate files with a master spec linking them
 
-## Phase 3: Spec Preview via Claude Artifact (Opt-in)
+## Phase 3: Red-Team Pass (Opt-in)
 
-After the interview completes, use AskUserQuestion to ask: **"Publish a visual spec preview as a shareable Claude Artifact, or go straight to the markdown spec?"**
+After all coverage areas are marked [done] and before generating the spec or preview, offer an adversarial red-team pass.
+
+### Opt-in Prompt
+
+Use AskUserQuestion:
+> "Want me to run a red-team pass before writing the spec? A separate agent will adversarially attack the design — hunting for unhandled failure modes, scaling cliffs, security gaps, and contradictory decisions. Anything it finds that we haven't already answered becomes a short final round of questions."
+
+Options:
+- `Yes, attack the spec` — run the pass
+- `No, skip` — go straight to spec generation
+
+If the user skips, set `redTeamStatus: "skipped"` and proceed to Phase 4.
+
+### Agent Design
+
+Launch a forked agent using the Task tool with `subagent_type: Explore`. Provide it with:
+- The full `qaLog` (all Q&A pairs with questions, answers, and options)
+- The `coverageMap` (all areas and their final status)
+- The Decisions Log (every pushback, disagreement, and resolution)
+- The Phase 1 codebase analysis summary
+- Full codebase access via Read, Grep, Glob, Bash tools
+
+In **Greenfield Mode**, include a warning in the agent prompt that no codebase is available for cross-referencing — the review is design-only.
+
+### Attack Taxonomy
+
+The agent walks 7 required attack dimensions in order, then runs an open-ended wildcard pass:
+
+1. **Failure Modes** — unhandled error states, partial failures, timeout scenarios, cascading failures
+2. **Scaling Cliffs** — performance bottlenecks, resource limits, growth assumptions, N+1 patterns
+3. **Security Gaps** — auth/authz holes, injection surfaces, data exposure, privilege escalation
+4. **Contradictory Decisions** — answers that conflict across coverage areas, incompatible assumptions
+5. **Operational Concerns** — monitoring, rollback, data migration, alerting, incident response gaps
+6. **Data Integrity** — race conditions, consistency violations, migration risks, corruption vectors
+7. **Dependency Risks** — third-party failures, API deprecation, vendor lock-in, supply chain
+8. **Wildcard** — open-ended: "Given everything decided, what else could go wrong?"
+
+### Finding Schema
+
+Each finding is a structured JSON object:
+
+```json
+{
+  "dimension": "string (one of the 7 taxonomy names, or 'wildcard')",
+  "severity": "critical | major | minor",
+  "title": "string (concise attack title)",
+  "description": "string (detailed explanation of the gap)",
+  "evidence": "string (specific Q&A pairs or code references)",
+  "suggestedQuestion": "string (ready for AskUserQuestion prompt)",
+  "suggestedOptions": ["string (2-4 options for the user)"]
+}
+```
+
+### Self-Filtering
+
+The agent receives the full Decisions Log and checks each finding against it before including it. Attacks that already have a recorded answer are discarded — this prevents re-raising issues the user already addressed during the interview.
+
+### Resolution Flow
+
+1. **Attack summary** — Before asking individual questions, display a numbered list of all surviving attacks: title, severity badge, and dimension. This gives the user scope before committing to answers.
+2. **Individual questions** — Each finding is presented one at a time via AskUserQuestion, using the agent's `suggestedQuestion` and `suggestedOptions`. Same interview rules apply (one at a time, active pushback).
+3. **Batch dismiss** — After all critical and major findings are resolved, offer to batch-dismiss remaining minor findings. The user controls depth.
+4. **Security hard blocks** — If a finding matches any of the 6 security hard-block categories, the hard-block behavior activates. Spec generation is blocked until the user explicitly addresses the concern. The red-team pass is a genuine second line of defense.
+5. **Zero findings** — If all attacks were already covered by the Decisions Log, display a clean report: dimensions tested, strongest coverage area, closest call. The design survived adversarial review.
+
+### Decisions Log Integration
+
+Resolved red-team findings are appended to the Decisions Log with `Source: Red Team` (interview decisions use `Source: Interview`). Skipped or batch-dismissed findings are logged as "acknowledged but unresolved" with their severity preserved.
+
+## Phase 4: Spec Preview via Claude Artifact (Opt-in)
+
+After the interview and optional red-team pass complete, use AskUserQuestion to ask: **"Publish a visual spec preview as a shareable Claude Artifact, or go straight to the markdown spec?"**
 
 If the user chooses the Artifact preview:
 
@@ -131,9 +202,9 @@ Tell the user to review the preview and reply here with any changes, referencing
 ### Fallback
 If the Artifact tool is not available in the current environment, wrap the same content in a full `<!DOCTYPE html>` document (see the fallback note in `STYLE_PRESETS.md`), write it to `<spec-output-dir>/.preview-<spec-name>.html`, and open it with `open` (macOS), `xdg-open` (Linux), or `start` (Windows).
 
-If the user skips the preview, proceed directly to Phase 4.
+If the user skips the preview, proceed directly to Phase 5.
 
-## Phase 4: Spec Generation
+## Phase 5: Spec Generation
 
 ### Output Location
 The spec is **always saved as a markdown file by default**: `spec-<kebab-name>.md` in the project root, or next to the input file if the input was a file. Only ask (via AskUserQuestion) if the project has an existing specs/docs directory convention that suggests a different location.
@@ -153,7 +224,7 @@ Generate **dynamic sections** based on what the interview revealed. Do NOT use a
 - Migration Strategy
 - Testing Strategy
 - Edge Cases
-- **Decisions Log** — Full audit trail of every pushback, disagreement, and resolution
+- **Decisions Log** — Full audit trail with Source column (Interview / Red Team) for every pushback, disagreement, and resolution
 - **Dependency Graph & Implementation Order** — Show dependencies between components and suggested build order
 
 ### Split Specs
@@ -170,10 +241,12 @@ Write interview state to `<spec-output-dir>/.<spec-name>.interview-state.json` c
 - `previewUrl` (string or null) — the Claude Artifact URL if a preview was published
 - `sourceIssue` (string or null) — the GitHub issue reference if the input was an issue (e.g. `Sorbh/interview-me#42`)
 - `feedbackRounds` (array) — each round's feedback and changes made
+- `redTeamStatus` (`"pending"` | `"in-progress"` | `"completed"` | `"skipped"` | null) — current state of the red-team pass
+- `redTeamFindings` (array or null) — the structured findings returned by the red-team agent, with resolution status per finding
 
 This enables resume functionality.
 
-## Phase 5: Post-Spec Action
+## Phase 6: Post-Spec Action
 
 **If the input was a GitHub issue**, first offer to post the spec back to it (AskUserQuestion):
 - `Comment with summary + link` — post the spec's At-a-Glance summary and a link to the spec file (and the artifact preview URL if one was published) as an issue comment
@@ -197,6 +270,11 @@ If a `.interview-state.json` file exists next to the input/output path:
 4. Continue from where the interview left off
 5. Show the user what was already covered vs. what needs re-validation
 6. If `previewUrl` is set but the spec was not finalized, ask whether to continue the preview review — redeploy to the same link by passing the saved URL as the Artifact tool's `url` parameter — or start fresh
+7. If `redTeamStatus` is set, handle accordingly:
+   - `pending` — interview completed but user didn't reach the opt-in prompt. Re-offer the red-team pass.
+   - `in-progress` — agent returned findings but not all were resolved. Reload saved `redTeamFindings` and continue from the first unanswered attack.
+   - `completed` — all findings resolved. Continue to Phase 4.
+   - `skipped` — user declined the red-team pass. Don't re-offer.
 
 ## Security Hard Blocks
 
