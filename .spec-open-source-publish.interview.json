@@ -4,7 +4,7 @@
   "status": "completed",
   "sourceIssue": null,
   "previewUrl": null,
-  "capturedAtCommit": "66fde95",
+  "capturedAtCommit": "3a30bf0",
   "coverageMap": {
     "Vision": "done",
     "Repo Structure": "done",
@@ -129,7 +129,7 @@
   ],
   "baseline": {
     "derivedFrom": "spec-prose+drift-correction",
-    "capturedAtCommit": "66fde95",
+    "capturedAtCommit": "3a30bf0",
     "claims": [
       {
         "id": "C1",
