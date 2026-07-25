@@ -1,0 +1,217 @@
+{
+  "specName": "spec-verify-mode",
+  "timestamp": "2026-07-25T00:00:00Z",
+  "status": "completed",
+  "sourceIssue": "Sorbh/interview-me#4",
+  "previewUrl": "https://claude.ai/code/artifact/a751a899-9505-4dcb-8cd1-fc613439e696",
+  "capturedAtCommit": "1feea3b",
+  "mode": "codebase-analysis",
+  "coverageMap": {
+    "Baseline Source": "done",
+    "Invocation & Dispatch": "done",
+    "Detection Mechanics": "done",
+    "Classification": "done",
+    "Decisions Log Schema": "done",
+    "Follow-up Actions": "done",
+    "Security Composition": "done",
+    "Reporting": "done",
+    "Cost & Scoping": "done",
+    "Portability": "done"
+  },
+  "qaLog": [
+    {
+      "area": "Pre-analysis",
+      "question": "This requirement extends the interview-me skill that lives in this repo. Should I analyze the codebase before interviewing you?",
+      "answer": "Yes, analyze codebase",
+      "options": [
+        "Yes, analyze codebase (Recommended)",
+        "Ask me each source",
+        "No, requirements only"
+      ]
+    },
+    {
+      "area": "Baseline Source",
+      "question": "Where does the \"specified view\" (view A of the diff) actually come from, given the state file's codebaseAnalysis is five unstructured strings?",
+      "answer": "Hybrid + backfill \u2014 add a structured baseline to Phase 1/5 going forward; --verify uses it when present, otherwise derives claims from spec prose and writes the derived baseline back into the state file",
+      "options": [
+        "Hybrid + backfill (Recommended)",
+        "Spec prose only, every run",
+        "Structured baseline only"
+      ]
+    },
+    {
+      "area": "Invocation & Dispatch",
+      "question": "Should --verify be a mode inside SKILL.md, or its own skill file?",
+      "answer": "Separate VERIFY.md resource file \u2014 SKILL.md keeps only the dispatch rule and a one-line handoff, mirroring the STYLE_PRESETS.md pattern",
+      "options": [
+        "Mode inside SKILL.md",
+        "Separate VERIFY.md resource file",
+        "Its own skill (/verify-spec)"
+      ]
+    },
+    {
+      "area": "Detection Mechanics",
+      "question": "How many forked agents run the scan, and how are the two directions separated?",
+      "answer": "Two blind forks, opposite directions \u2014 Fork A verifies claims only, Fork B never sees the spec and inventories the repo; main agent subtracts",
+      "options": [
+        "Two blind forks, opposite directions (Recommended)",
+        "One fork, both directions",
+        "Two forks + a third reconciler"
+      ]
+    },
+    {
+      "area": "Detection Mechanics",
+      "question": "How does --verify avoid reporting a single rename/move as both a violation and an addition?",
+      "answer": "Git rename detection via `git diff --name-status -M <capturedAtCommit>..HEAD`; correlation pass as fallback when there is no git or no reachable baseline commit",
+      "options": [
+        "Git rename detection (Recommended)",
+        "Main-agent correlation pass",
+        "Report both, let the user adjudicate"
+      ]
+    },
+    {
+      "area": "Classification",
+      "question": "What is the classification scheme for drift findings?",
+      "answer": "Kind + severity on two orthogonal axes \u2014 kind = missing | relocated | exceeded | contradicted | unverifiable; severity reuses Phase 3's critical | major | minor so there is one severity vocabulary",
+      "options": [
+        "Kind + severity, reusing Phase 3 (Recommended)",
+        "Three flat buckets",
+        "Issue's two buckets, plus severity"
+      ]
+    },
+    {
+      "area": "Decisions Log Schema",
+      "question": "How much Decisions Log normalization does this spec take on?",
+      "answer": "Normalize as part of this spec \u2014 pin ID | Topic | Decision | Rationale | Source | Date across SKILL.md, STYLE_PRESETS.md and VERIFY.md; declare Decisions Log and Dependency Graph & Implementation Order as the two fixed sections",
+      "options": [
+        "Normalize as part of this spec (Recommended)",
+        "Defensive append, no upstream change",
+        "Split it out as a prerequisite issue"
+      ]
+    },
+    {
+      "area": "Follow-up Actions",
+      "question": "How does accepted drift stay accepted across runs?",
+      "answer": "Fingerprint ledger + log row \u2014 findings keyed by a content fingerprint over (claimId + kind + normalized evidence path); acceptance writes both a driftLedger entry in state and a Drift Accepted row in the Decisions Log",
+      "options": [
+        "Fingerprint ledger + log row (Recommended)",
+        "Decisions Log only, self-filter",
+        "Ledger only, no log row"
+      ]
+    },
+    {
+      "area": "Follow-up Actions",
+      "question": "After the short re-interview of drifted areas, what changes in the spec file?",
+      "answer": "Rewrite drifted sections in place + append Decisions Log rows + cycle those coverage areas pending -> done; the rewrite is diff-previewed before saving",
+      "options": [
+        "Rewrite drifted sections + log (Recommended)",
+        "Append-only reconciliation section",
+        "Regenerate the whole spec"
+      ]
+    },
+    {
+      "area": "Security Composition",
+      "question": "When a drift finding lands in one of the six security hard-block categories, what happens?",
+      "answer": "Escalate + block acceptance \u2014 report always prints in full, but the finding is forced to critical, exempt from batch-dismiss, and cannot be accepted without a written risk rationale recorded in both the ledger and the Decisions Log; follow-up writes blocked until all are addressed",
+      "options": [
+        "Escalate + block acceptance (Recommended)",
+        "Escalate to critical only",
+        "Halt the run entirely"
+      ]
+    },
+    {
+      "area": "Reporting",
+      "question": "Where does the drift report land?",
+      "answer": "Terminal first, Artifact opt-in \u2014 full report in the terminal, then optional shareable Artifact (reusing Phase 4 + STYLE_PRESETS.md, saved to previewUrl) and optional issue comment when sourceIssue is set",
+      "options": [
+        "Terminal first, Artifact opt-in (Recommended)",
+        "Always write drift-<spec>.md",
+        "Terminal only"
+      ]
+    },
+    {
+      "area": "Cost & Scoping",
+      "question": "Does every --verify run pay for a full two-fork scan?",
+      "answer": "Incremental by default with automatic full fallback \u2014 persist lastVerifiedCommit, per-claim evidence paths and Fork B's inventory; skip claims still implemented whose evidence is untouched; fall back to full scan when there is no git, the baseline commit is unreachable, or the spec changed. --verify --full forces it",
+      "options": [
+        "Incremental by default, full fallback (Recommended)",
+        "Always full scan",
+        "Incremental only, no full mode"
+      ]
+    },
+    {
+      "area": "Portability",
+      "question": "Do the spec and its state file become git-tracked artifacts?",
+      "answer": "Track spec + ledger, split the state \u2014 spec-*.md and .<spec>.interview.json (claims, qaLog, coverageMap, driftLedger, capturedAtCommit) tracked; .<spec>.verify-cache.json (inventory, evidence paths, lastVerifiedCommit) stays ignored",
+      "options": [
+        "Track spec + ledger, split the state (Recommended)",
+        "Track both files as-is",
+        "Leave .gitignore alone"
+      ]
+    },
+    {
+      "area": "Meta",
+      "question": "Coverage hit 10 areas, past the auto-split threshold. Split into multiple spec files, or one spec with phased implementation?",
+      "answer": "One spec, 3 phased milestones \u2014 P1 foundations (log schema, structured baseline, state split), P2 read-only detection, P3 follow-up writes",
+      "options": [
+        "One spec, 3 phased milestones (Recommended)",
+        "Split into 3 spec files"
+      ]
+    },
+    {
+      "area": "Meta",
+      "question": "Run a red-team pass before writing the spec?",
+      "answer": "No, skip",
+      "options": [
+        "Yes, attack the spec",
+        "No, skip"
+      ]
+    },
+    {
+      "area": "Meta",
+      "question": "Publish a visual spec preview as a shareable Claude Artifact, or go straight to the markdown spec?",
+      "answer": "Publish Artifact preview",
+      "options": [
+        "Publish Artifact preview",
+        "Markdown spec only"
+      ]
+    }
+  ],
+  "assertedDecisions": [
+    "Claims carry an `area` tag at extraction time, joined from qaLog, so finding -> claim -> area is a lookup rather than an inference",
+    "The report phase is strictly read-only; no Write or Edit until the user picks a follow-up",
+    "SKILL.md Resume step 2 (\"Re-validate against current codebase\") delegates into VERIFY.md instead of being a second drift mechanism",
+    "Unimplemented-spec bail-out: under 20% of claims with any evidence -> report \"appears unimplemented\" and stop",
+    "Version bump to 1.6.0 in BOTH plugin.json (1.5.0) and marketplace.json (1.4.0), closing the existing mismatch",
+    "SKILL.md frontmatter: description advertises the audit mode, argument-hint gains --verify, duplicated Artifact entry removed from allowed-tools",
+    "README manual-install path gains a third curl line for VERIFY.md"
+  ],
+  "baseline": {
+    "derivedFrom": "phase-1-scan",
+    "capturedAtCommit": "1feea3b",
+    "claims": [],
+    "analysis": {
+      "repo": "https://github.com/Sorbh/interview-me",
+      "branch": "main",
+      "headCommit": "1feea3b",
+      "nature": "The product is markdown prompt files, not code \u2014 8 tracked files, no test harness, no CI",
+      "skillFiles": [
+        "skills/interview-me/SKILL.md (289 lines) \u2014 6 phases plus Resume Behavior and Security Hard Blocks",
+        "skills/interview-me/STYLE_PRESETS.md (353 lines) \u2014 resource file, not a skill; read during preview generation"
+      ],
+      "packaging": ".claude-plugin/plugin.json at 1.5.0 and .claude-plugin/marketplace.json at 1.4.0 \u2014 already mismatched by commit 1feea3b",
+      "existingStateFile": ".spec-open-source-publish.interview-state.json \u2014 keys: specName, timestamp, status, coverageMap, qaLog, codebaseAnalysis. Missing all five keys SKILL.md documents (previewUrl, sourceIssue, feedbackRounds, redTeamStatus, redTeamFindings). No decisionsLog key exists at all.",
+      "criticalFinding": "The issue's premise fails: codebaseAnalysis in the real state file is five ad-hoc strings (skillLocation, skillSize, dependencies, referenceRepo, targetRepo). skillSize reads \"150 lines, 7028 bytes\" and is stale by 139 lines. No schema is specified anywhere \u2014 SKILL.md has only the bullet '- Codebase analysis summary'.",
+      "decisionsLogConflict": "Three documents disagree. SKILL.md:227 mandates a Source column; spec-open-source-publish.md:149 and STYLE_PRESETS.md:204 both emit '# | Topic | Decision | Rationale' with no Source.",
+      "noFlagParsing": "Dispatch is shape-matching only (SKILL.md:16-30). '--verify spec-x.md' contains '.md', so rule 2 fires and the literal string is read as a path.",
+      "resumeOverlap": "SKILL.md:268 already promises 'Re-validate against current codebase \u2014 Check if code changes invalidate any previous answers' \u2014 approximately 70% of --verify in one unspecified sentence.",
+      "gitignore": "spec-*.md, .*.interview-state.json, .preview-*.html \u2014 both the spec and its state file are untracked, so the baseline never travels with the repo",
+      "liveDriftExample": "spec-open-source-publish.md specifies interview-me/SKILL.md; reality is skills/interview-me/SKILL.md since commit a14962e. Also ~45 lines of pasted marketing copy trail the Decisions Log (lines 162-207), so append logic cannot assume the log is last in file.",
+      "relatedIssues": "#5 (generate ADRs from the Decisions Log) is blocked by the same Decisions Log schema problem; P1 of this spec unblocks it"
+    }
+  },
+  "driftLedger": [],
+  "feedbackRounds": [],
+  "redTeamStatus": "skipped",
+  "redTeamFindings": null
+}

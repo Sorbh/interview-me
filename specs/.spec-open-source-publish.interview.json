@@ -1,0 +1,319 @@
+{
+  "specName": "spec-open-source-publish",
+  "timestamp": "2026-07-25T00:00:00Z",
+  "status": "completed",
+  "sourceIssue": null,
+  "previewUrl": null,
+  "capturedAtCommit": "3a30bf0",
+  "coverageMap": {
+    "Vision": "done",
+    "Repo Structure": "done",
+    "README/Presentation": "done",
+    "Installation": "done",
+    "Examples/Demo": "done",
+    "Licensing": "done",
+    "GitHub Metadata": "done"
+  },
+  "qaLog": [
+    {
+      "area": "Vision",
+      "question": "What's the primary audience you're targeting with this open-source release?",
+      "answer": "Broad dev community",
+      "options": [
+        "Claude Code power users",
+        "Developers new to Claude Code",
+        "Broad dev community"
+      ]
+    },
+    {
+      "area": "README/Presentation",
+      "question": "How do you want to showcase what interview-me actually feels like to use?",
+      "answer": "GIF/video demo",
+      "options": [
+        "Lean like cache-audit",
+        "GIF/video demo",
+        "Structured walkthrough",
+        "Example output only"
+      ]
+    },
+    {
+      "area": "Repo Structure",
+      "question": "Should we include any extras beyond the core skill file?",
+      "answer": "Minimal (match cache-audit)",
+      "options": [
+        "Minimal (match cache-audit)",
+        "Add example outputs",
+        "Add examples + docs"
+      ]
+    },
+    {
+      "area": "README/Presentation",
+      "question": "What's the core pain point you want to lead with?",
+      "answer": "Solo devs need a sparring partner",
+      "options": [
+        "Specs are always incomplete",
+        "Requirements get lost in translation",
+        "AI can be a better interviewer",
+        "Solo devs need a sparring partner"
+      ]
+    },
+    {
+      "area": "README/Presentation",
+      "question": "How opinionated should the feature presentation be?",
+      "answer": "Key behaviors table",
+      "options": [
+        "Phase-based walkthrough",
+        "Key behaviors table",
+        "Before/After comparison"
+      ]
+    },
+    {
+      "area": "README/Presentation",
+      "question": "Where should Claude Code skills context live?",
+      "answer": "Badge + one-liner",
+      "options": [
+        "Inline in README",
+        "Prerequisites section",
+        "Badge + one-liner"
+      ]
+    },
+    {
+      "area": "Installation",
+      "question": "Should interview-me follow the same install pattern as cache-audit?",
+      "answer": "Same + git clone option",
+      "options": [
+        "Same as cache-audit",
+        "Same + git clone option"
+      ]
+    },
+    {
+      "area": "Examples/Demo",
+      "question": "What should the GIF demo capture?",
+      "answer": "Speed-run full interview",
+      "options": [
+        "First 2-3 questions only",
+        "Speed-run full interview",
+        "Curated highlights montage"
+      ]
+    },
+    {
+      "area": "Licensing",
+      "question": "What license do you want?",
+      "answer": "MIT",
+      "options": [
+        "MIT",
+        "Apache 2.0",
+        "GPL-3.0"
+      ]
+    },
+    {
+      "area": "README/Presentation",
+      "question": "Should the README include a sample output block?",
+      "answer": "Yes, abbreviated sample",
+      "options": [
+        "Yes, abbreviated sample",
+        "No, let the GIF show it",
+        "Yes, full sample spec"
+      ]
+    },
+    {
+      "area": "GitHub Metadata",
+      "question": "What topics/tags should go on the repo?",
+      "answer": "AI-focused tags",
+      "options": [
+        "AI-focused tags",
+        "Workflow-focused tags",
+        "Both combined"
+      ]
+    }
+  ],
+  "baseline": {
+    "derivedFrom": "spec-prose+drift-correction",
+    "capturedAtCommit": "3a30bf0",
+    "claims": [
+      {
+        "id": "C1",
+        "type": "component",
+        "area": "Repo Structure",
+        "quote": "skills/\n│   └── interview-me/\n│       ├── SKILL.md             # Interview protocol (Phases 1–6) + dispatch",
+        "expectedPaths": [
+          "skills/interview-me/SKILL.md"
+        ],
+        "searchTerms": [
+          "skills/interview-me/SKILL.md",
+          "SKILL.md"
+        ]
+      },
+      {
+        "id": "C2",
+        "type": "component",
+        "area": "GIF Demo",
+        "quote": "assets/\n│   └── interview-me-preview.gif # Speed-run GIF of a full interview session",
+        "expectedPaths": [
+          "assets/interview-me-preview.gif"
+        ],
+        "searchTerms": [
+          "interview-me-preview.gif",
+          "assets/"
+        ]
+      },
+      {
+        "id": "C3",
+        "type": "component",
+        "area": "README Structure",
+        "quote": "README.md              # Primary documentation and pitch",
+        "expectedPaths": [
+          "README.md"
+        ],
+        "searchTerms": [
+          "README.md"
+        ]
+      },
+      {
+        "id": "C4",
+        "type": "component",
+        "area": "License",
+        "quote": "LICENSE                # MIT License",
+        "expectedPaths": [
+          "LICENSE"
+        ],
+        "searchTerms": [
+          "LICENSE",
+          "MIT"
+        ]
+      },
+      {
+        "id": "C5",
+        "type": "constraint",
+        "area": "Goals & Non-Goals",
+        "quote": "No examples/ or docs/ folders — keep it minimal (relaxed by D13: `specs/` holds the skill's own output as worked examples)",
+        "expectedPaths": [
+          "examples/",
+          "docs/",
+          "CONTRIBUTING.md"
+        ],
+        "searchTerms": [
+          "examples",
+          "docs",
+          "CONTRIBUTING"
+        ]
+      },
+      {
+        "id": "C6",
+        "type": "constraint",
+        "area": "Goals & Non-Goals",
+        "quote": "No CI/CD, no build system, no dependencies",
+        "expectedPaths": [
+          ".github/",
+          "package.json",
+          "Makefile"
+        ],
+        "searchTerms": [
+          "package.json",
+          ".github",
+          "Makefile"
+        ]
+      },
+      {
+        "id": "C7",
+        "type": "decision",
+        "area": "Repo Structure",
+        "quote": "Plugin layout, minimal by consumer | Plugin distribution requires `.claude-plugin/` and `skills/<name>/`",
+        "expectedPaths": [
+          ".claude-plugin/plugin.json",
+          ".claude-plugin/marketplace.json"
+        ],
+        "searchTerms": [
+          ".claude-plugin",
+          "plugin.json",
+          "marketplace.json"
+        ]
+      },
+      {
+        "id": "C8",
+        "type": "component",
+        "area": "Repo Structure",
+        "quote": ".claude-plugin/\n│   ├── plugin.json              # Plugin manifest — name, version, description\n│   └── marketplace.json         # Marketplace listing for `/plugin marketplace add`",
+        "expectedPaths": [
+          ".claude-plugin/plugin.json",
+          ".claude-plugin/marketplace.json"
+        ],
+        "searchTerms": [
+          "plugin.json",
+          "marketplace.json"
+        ]
+      },
+      {
+        "id": "C9",
+        "type": "component",
+        "area": "Repo Structure",
+        "quote": "VERIFY.md            # Drift-detection protocol (`--verify`)\n│       └── STYLE_PRESETS.md     # HTML/CSS template for the Artifact preview",
+        "expectedPaths": [
+          "skills/interview-me/VERIFY.md",
+          "skills/interview-me/STYLE_PRESETS.md"
+        ],
+        "searchTerms": [
+          "VERIFY.md",
+          "STYLE_PRESETS.md"
+        ]
+      },
+      {
+        "id": "C10",
+        "type": "component",
+        "area": "Repo Structure",
+        "quote": ".gitignore                   # Ignores the regenerable scan cache and local previews",
+        "expectedPaths": [
+          ".gitignore"
+        ],
+        "searchTerms": [
+          ".verify-cache.json",
+          ".preview-"
+        ]
+      },
+      {
+        "id": "C11",
+        "type": "constraint",
+        "area": "Repo Structure",
+        "quote": "A skill may split into resource files when a section is read *on demand* rather than every invocation.",
+        "expectedPaths": [
+          "skills/interview-me/SKILL.md"
+        ],
+        "searchTerms": [
+          "Read `VERIFY.md`",
+          "Read `STYLE_PRESETS.md`"
+        ]
+      },
+      {
+        "id": "C12",
+        "type": "component",
+        "area": "Repo Structure",
+        "quote": "specs/\n│   ├── README.md                # Frames these as worked examples, not internal docs",
+        "expectedPaths": [
+          "specs/README.md",
+          "specs/spec-open-source-publish.md",
+          "specs/spec-verify-mode.md"
+        ],
+        "searchTerms": [
+          "specs/",
+          "worked examples"
+        ]
+      },
+      {
+        "id": "C13",
+        "type": "decision",
+        "area": "Repo Structure",
+        "quote": "`specs/` is the one exception, and it is a documentation choice. No loader reads it — it fails the consumer test above.",
+        "expectedPaths": [
+          "specs/README.md"
+        ],
+        "searchTerms": [
+          "specs/README.md"
+        ]
+      }
+    ]
+  },
+  "driftLedger": [],
+  "feedbackRounds": [],
+  "redTeamStatus": null,
+  "redTeamFindings": null
+}
