@@ -200,8 +200,10 @@ Replace `{{PLACEHOLDER}}` markers with generated content.
     <details>
       <summary>{{N_DECISIONS}} decisions recorded — expand to view</summary>
       <div class="table-wrap">
+        <!-- Six columns, in this order — same contract as the markdown spec's
+             Decisions Log. Source is one of: Interview, Red Team, Drift Accepted. -->
         <table>
-          <thead><tr><th>#</th><th>Topic</th><th>Decision</th><th>Rationale</th></tr></thead>
+          <thead><tr><th>ID</th><th>Topic</th><th>Decision</th><th>Rationale</th><th>Source</th><th>Date</th></tr></thead>
           <tbody>{{DECISION_ROWS}}</tbody>
         </table>
       </div>

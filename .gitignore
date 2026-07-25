@@ -1,3 +1,6 @@
-spec-*.md
-.*.interview-state.json
+# Regenerable scan cache — rebuilt by the next `--verify` run.
+# Specs and `.<spec>.interview.json` are deliberately NOT ignored: the claim
+# baseline and the accepted-drift ledger have to travel with the repo, or
+# drift detection restarts from zero on every machine.
+.*.verify-cache.json
 .preview-*.html

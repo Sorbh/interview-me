@@ -1,0 +1,240 @@
+{
+  "specName": "spec-open-source-publish",
+  "timestamp": "2026-02-21T00:00:00Z",
+  "status": "completed",
+  "sourceIssue": null,
+  "previewUrl": null,
+  "capturedAtCommit": "c481f2f",
+  "coverageMap": {
+    "Vision": "done",
+    "Repo Structure": "done",
+    "README/Presentation": "done",
+    "Installation": "done",
+    "Examples/Demo": "done",
+    "Licensing": "done",
+    "GitHub Metadata": "done"
+  },
+  "qaLog": [
+    {
+      "area": "Vision",
+      "question": "What's the primary audience you're targeting with this open-source release?",
+      "answer": "Broad dev community",
+      "options": [
+        "Claude Code power users",
+        "Developers new to Claude Code",
+        "Broad dev community"
+      ]
+    },
+    {
+      "area": "README/Presentation",
+      "question": "How do you want to showcase what interview-me actually feels like to use?",
+      "answer": "GIF/video demo",
+      "options": [
+        "Lean like cache-audit",
+        "GIF/video demo",
+        "Structured walkthrough",
+        "Example output only"
+      ]
+    },
+    {
+      "area": "Repo Structure",
+      "question": "Should we include any extras beyond the core skill file?",
+      "answer": "Minimal (match cache-audit)",
+      "options": [
+        "Minimal (match cache-audit)",
+        "Add example outputs",
+        "Add examples + docs"
+      ]
+    },
+    {
+      "area": "README/Presentation",
+      "question": "What's the core pain point you want to lead with?",
+      "answer": "Solo devs need a sparring partner",
+      "options": [
+        "Specs are always incomplete",
+        "Requirements get lost in translation",
+        "AI can be a better interviewer",
+        "Solo devs need a sparring partner"
+      ]
+    },
+    {
+      "area": "README/Presentation",
+      "question": "How opinionated should the feature presentation be?",
+      "answer": "Key behaviors table",
+      "options": [
+        "Phase-based walkthrough",
+        "Key behaviors table",
+        "Before/After comparison"
+      ]
+    },
+    {
+      "area": "README/Presentation",
+      "question": "Where should Claude Code skills context live?",
+      "answer": "Badge + one-liner",
+      "options": [
+        "Inline in README",
+        "Prerequisites section",
+        "Badge + one-liner"
+      ]
+    },
+    {
+      "area": "Installation",
+      "question": "Should interview-me follow the same install pattern as cache-audit?",
+      "answer": "Same + git clone option",
+      "options": [
+        "Same as cache-audit",
+        "Same + git clone option"
+      ]
+    },
+    {
+      "area": "Examples/Demo",
+      "question": "What should the GIF demo capture?",
+      "answer": "Speed-run full interview",
+      "options": [
+        "First 2-3 questions only",
+        "Speed-run full interview",
+        "Curated highlights montage"
+      ]
+    },
+    {
+      "area": "Licensing",
+      "question": "What license do you want?",
+      "answer": "MIT",
+      "options": [
+        "MIT",
+        "Apache 2.0",
+        "GPL-3.0"
+      ]
+    },
+    {
+      "area": "README/Presentation",
+      "question": "Should the README include a sample output block?",
+      "answer": "Yes, abbreviated sample",
+      "options": [
+        "Yes, abbreviated sample",
+        "No, let the GIF show it",
+        "Yes, full sample spec"
+      ]
+    },
+    {
+      "area": "GitHub Metadata",
+      "question": "What topics/tags should go on the repo?",
+      "answer": "AI-focused tags",
+      "options": [
+        "AI-focused tags",
+        "Workflow-focused tags",
+        "Both combined"
+      ]
+    }
+  ],
+  "baseline": {
+    "derivedFrom": "spec-prose",
+    "capturedAtCommit": "c481f2f",
+    "claims": [
+      {
+        "id": "C1",
+        "type": "component",
+        "area": "Repo Structure",
+        "quote": "interview-me/\n\u2502   \u2514\u2500\u2500 SKILL.md          # The complete skill definition",
+        "expectedPaths": [
+          "interview-me/SKILL.md"
+        ],
+        "searchTerms": [
+          "interview-me/SKILL.md",
+          "SKILL.md"
+        ]
+      },
+      {
+        "id": "C2",
+        "type": "component",
+        "area": "GIF Demo",
+        "quote": "assets/\n\u2502   \u2514\u2500\u2500 demo.gif           # Speed-run GIF of a full interview session",
+        "expectedPaths": [
+          "assets/demo.gif"
+        ],
+        "searchTerms": [
+          "demo.gif",
+          "assets/"
+        ]
+      },
+      {
+        "id": "C3",
+        "type": "component",
+        "area": "README Structure",
+        "quote": "README.md              # Primary documentation and pitch",
+        "expectedPaths": [
+          "README.md"
+        ],
+        "searchTerms": [
+          "README.md"
+        ]
+      },
+      {
+        "id": "C4",
+        "type": "component",
+        "area": "License",
+        "quote": "LICENSE                # MIT License",
+        "expectedPaths": [
+          "LICENSE"
+        ],
+        "searchTerms": [
+          "LICENSE",
+          "MIT"
+        ]
+      },
+      {
+        "id": "C5",
+        "type": "constraint",
+        "area": "Goals & Non-Goals",
+        "quote": "No examples/ or docs/ folders \u2014 keep it minimal",
+        "expectedPaths": [
+          "examples/",
+          "docs/",
+          "CONTRIBUTING.md"
+        ],
+        "searchTerms": [
+          "examples",
+          "docs",
+          "CONTRIBUTING"
+        ]
+      },
+      {
+        "id": "C6",
+        "type": "constraint",
+        "area": "Goals & Non-Goals",
+        "quote": "No CI/CD, no build system, no dependencies",
+        "expectedPaths": [
+          ".github/",
+          "package.json",
+          "Makefile"
+        ],
+        "searchTerms": [
+          "package.json",
+          ".github",
+          "Makefile"
+        ]
+      },
+      {
+        "id": "C7",
+        "type": "decision",
+        "area": "Repo Structure",
+        "quote": "Minimal (match cache-audit) | Single-file skill doesn't warrant complexity",
+        "expectedPaths": [],
+        "searchTerms": [
+          "cache-audit"
+        ]
+      }
+    ],
+    "legacyCodebaseAnalysis": {
+      "skillLocation": "~/.claude/skills/interview-me/SKILL.md",
+      "skillSize": "150 lines, 7028 bytes",
+      "dependencies": "None - uses built-in Claude Code tools only",
+      "referenceRepo": "https://github.com/ussumant/cache-audit",
+      "targetRepo": "https://github.com/Sorbh/interview-me.git"
+    }
+  },
+  "driftLedger": [],
+  "feedbackRounds": [],
+  "redTeamStatus": null,
+  "redTeamFindings": null
+}

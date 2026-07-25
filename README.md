@@ -31,6 +31,8 @@ curl -o ~/.claude/skills/interview-me/SKILL.md \
   https://raw.githubusercontent.com/Sorbh/interview-me/main/skills/interview-me/SKILL.md
 curl -o ~/.claude/skills/interview-me/STYLE_PRESETS.md \
   https://raw.githubusercontent.com/Sorbh/interview-me/main/skills/interview-me/STYLE_PRESETS.md
+curl -o ~/.claude/skills/interview-me/VERIFY.md \
+  https://raw.githubusercontent.com/Sorbh/interview-me/main/skills/interview-me/VERIFY.md
 ```
 
 Use one method or the other — installing both ways gives you duplicate skills.
@@ -42,9 +44,34 @@ Use one method or the other — installing both ways gives you duplicate skills.
 /interview-me "I want to build a user auth system with OAuth"
 /interview-me #42
 /interview-me https://github.com/owner/repo/issues/42
+/interview-me --verify spec-user-auth.md
 ```
 
 Point it at a GitHub issue and it pulls the title, body, and comments as the requirement — and offers to post the finished spec back to the issue.
+
+## Drift Detection
+
+Specs rot. Three months after you write one, some of it was never built, some of the code grew past it, and a decision or two got quietly reversed — and nothing tells you which.
+
+```
+/interview-me --verify spec-user-auth.md
+```
+
+`--verify` re-reads the spec, re-scans the code, and reports where the two disagree:
+
+```
+DRIFT REPORT · spec-user-auth.md
+baseline 1feea3b → HEAD  ·  11 claims  ·  3 findings  ·  incremental
+
+⚠ major   contradicted  C7   "Sessions are stateless JWTs"
+                             src/auth/session.ts:34   [needs-human]
+○ minor   relocated     C1   auth/ → src/auth/   (R092)
+○ minor   exceeded      —    src/auth/mfa.ts
+```
+
+Every finding carries a `file:line` or the searches that came up empty — nothing is reported on vibes. Renames are adjudicated by `git diff -M` first, so moving a file is **one** finding rather than a phantom deletion plus a phantom addition. The report is read-only; nothing is written until you pick a follow-up: re-interview the drifted areas and rewrite those spec sections in place, or record the drift as accepted so it stays quiet on the next run.
+
+Works on specs written before the feature existed, and on greenfield specs with no codebase analysis at all — it derives the claim table from the spec prose on the first run.
 
 ---
 

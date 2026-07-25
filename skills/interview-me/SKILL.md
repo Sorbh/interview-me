@@ -1,8 +1,8 @@
 ---
 name: interview-me
-description: Deep-dive spec interviewer. Reads a file or requirement, analyzes it against the codebase, then conducts a rigorous 1-on-1 interview using AskUserQuestion to produce a comprehensive, opinionated specification document. Acts as a collaborative architect with active pushback.
-argument-hint: <file-path-or-requirement>
-allowed-tools: Read, Glob, Grep, Bash, Write, Edit, AskUserQuestion, Task, TaskCreate, TaskUpdate, TaskList, Artifact, Artifact
+description: Deep-dive spec interviewer. Reads a file, GitHub issue, or requirement, analyzes it against the codebase, then conducts a rigorous 1-on-1 interview using AskUserQuestion to produce a comprehensive, opinionated specification document. Acts as a collaborative architect with active pushback. Also runs --verify to detect drift between an existing spec and the current codebase.
+argument-hint: <file-path | #issue | requirement> or --verify <spec-path>
+allowed-tools: Read, Glob, Grep, Bash, Write, Edit, AskUserQuestion, Task, TaskCreate, TaskUpdate, TaskList, Artifact
 ---
 
 ultrathink
@@ -17,7 +17,8 @@ You are a **collaborative architect**: you think alongside the user, build on th
 
 The user invokes you with: `/interview-me <argument>`
 
-**Determine input type (check in this order — issue references also contain `/`):**
+**Determine input type (check in this order — the `--verify` flag must be tested first, because `--verify spec-x.md` contains `.md` and would otherwise be read as a literal file path):**
+0. If `$ARGUMENTS` starts with **`--verify`** → this is **drift-detection mode**, not an interview. Read `VERIFY.md` from this skill's directory and follow that protocol instead of Phases 1–6. Accepts `--verify <spec-path>` and `--verify --full <spec-path>`. Stop here — nothing below applies.
 1. If `$ARGUMENTS` is a **GitHub issue reference** — `#123`, `owner/repo#123`, or a `github.com/.../issues/123` URL → fetch it:
    - `gh issue view <number-or-url> --json title,body,comments` (add `--repo owner/repo` for qualified refs; bare `#123` uses the current repo)
    - Combine title + body + all comments as the requirement — comments often contain refinements and constraints; note disagreements between them for the interview
@@ -62,6 +63,14 @@ Before asking any interview questions:
 4. **Reads project docs** (if enabled by selected mode) — README, CONTRIBUTING, existing specs, CLAUDE.md to understand team conventions
 
 Summarize findings as a structured analysis brief before beginning the interview.
+
+### Capture the Baseline
+
+Record `capturedAtCommit` — `git rev-parse --short HEAD`, or null outside a git repo. This is the commit the spec describes, and `--verify` diffs forward from it.
+
+The analysis brief itself must be a **structured object**, not improvised prose strings. Ad-hoc keys cannot be joined against later, and stale free text (`"skillSize": "150 lines"` on a 289-line file) is worse than no record. Use consistent keys — `repo`, `branch`, `headCommit`, `nature`, and one array or object per area you actually investigated — and keep every claim checkable.
+
+In **Greenfield Mode** there is no baseline: set `capturedAtCommit` to null and omit the codebase analysis entirely. `--verify` handles this by deriving claims from the spec prose.
 
 ## Phase 2: Interview
 
@@ -210,7 +219,11 @@ If the user skips the preview, proceed directly to Phase 5.
 The spec is **always saved as a markdown file by default**: `spec-<kebab-name>.md` in the project root, or next to the input file if the input was a file. Only ask (via AskUserQuestion) if the project has an existing specs/docs directory convention that suggests a different location.
 
 ### Spec Format
-Generate **dynamic sections** based on what the interview revealed. Do NOT use a fixed template. Common sections include (but are not limited to):
+Generate **dynamic sections** based on what the interview revealed. Do NOT use a fixed template — with exactly two exceptions.
+
+**The two fixed sections.** `## Decisions Log` and `## Dependency Graph & Implementation Order` are a **parseable contract**: every spec has them, spelled exactly that way, and downstream tooling (`--verify`, ADR export) reads them. Everything else stays dynamic.
+
+Common sections include (but are not limited to):
 
 - Overview / Problem Statement
 - Goals & Non-Goals
@@ -224,27 +237,54 @@ Generate **dynamic sections** based on what the interview revealed. Do NOT use a
 - Migration Strategy
 - Testing Strategy
 - Edge Cases
-- **Decisions Log** — Full audit trail with Source column (Interview / Red Team) for every pushback, disagreement, and resolution
-- **Dependency Graph & Implementation Order** — Show dependencies between components and suggested build order
+- **Decisions Log** — Full audit trail of every pushback, disagreement, and resolution (fixed section, schema below)
+- **Dependency Graph & Implementation Order** — Show dependencies between components and suggested build order (fixed section)
+
+### Decisions Log Schema
+
+Emit exactly these six columns, in this order:
+
+```markdown
+| ID | Topic | Decision | Rationale | Source | Date |
+|---|---|---|---|---|---|
+| D1 | Baseline source | Hybrid + backfill | Works on specs written before the feature existed | Interview | 2026-07-25 |
+```
+
+- **`ID`** — `D1`, `D2`, … **Stable forever.** Never renumber on insert; later rows reference these IDs.
+- **`Source`** — one of `Interview`, `Red Team`, `Drift Accepted`. Nothing else.
+- **`Date`** — ISO `YYYY-MM-DD`.
+
+Emit all six columns even when a value is thin — a column that is sometimes absent cannot be parsed, and every consumer then has to guess the layout.
+
+**Appending is not "append to end of file."** Specs accumulate hand-written content after their last generated section. Locate the `## Decisions Log` heading, find the end of its table, and insert there. Never assume it is the final section.
 
 ### Split Specs
 If complexity exceeded the threshold and user agreed to split:
 - Write separate files: `spec-<area>.md`
 - Write a master `spec-overview.md` linking all sub-specs with dependency graph
 
-### State File
-Write interview state to `<spec-output-dir>/.<spec-name>.interview-state.json` containing:
-- All Q&A pairs
-- Coverage map state
-- Timestamp
-- Codebase analysis summary
+### State Files
+
+State is **split by lifetime and audience**. Durable, human-meaningful state is git-tracked so a teammate who clones the repo inherits the baseline and every accepted-drift record; regenerable scan output stays local so nobody ever diffs a cache blob in review.
+
+**`<spec-output-dir>/.<spec-name>.interview.json`** — tracked. Write:
+- `specName`, `timestamp`, `status`
+- `qaLog` — all Q&A pairs, each tagged with its coverage `area`
+- `coverageMap` — area → `pending` | `in progress` | `done`
+- `capturedAtCommit` (string or null) — the short SHA the spec describes; null in Greenfield Mode
+- `baseline` — `{ derivedFrom, capturedAtCommit, claims[] }`; the structured Phase 1 analysis, keyed so it can be diffed later. See `VERIFY.md` for the claim schema
+- `driftLedger` (array) — accepted-drift fingerprints; written only by `--verify`
 - `previewUrl` (string or null) — the Claude Artifact URL if a preview was published
 - `sourceIssue` (string or null) — the GitHub issue reference if the input was an issue (e.g. `Sorbh/interview-me#42`)
 - `feedbackRounds` (array) — each round's feedback and changes made
 - `redTeamStatus` (`"pending"` | `"in-progress"` | `"completed"` | `"skipped"` | null) — current state of the red-team pass
 - `redTeamFindings` (array or null) — the structured findings returned by the red-team agent, with resolution status per finding
 
-This enables resume functionality.
+**`<spec-output-dir>/.<spec-name>.verify-cache.json`** — gitignored, written only by `--verify`: repo inventory, per-claim evidence paths and verdicts, `lastVerifiedCommit`. Safe to delete at any time; the next run rebuilds it.
+
+Together these enable resume and `--verify`.
+
+**Legacy compatibility.** Earlier versions wrote a single `.<spec-name>.interview-state.json`. Always **read either filename**. When only the legacy file exists, split it into the two files above and **leave the original in place** — never delete or rewrite it. Treat every key as possibly absent: state files predate several of the keys documented here.
 
 ## Phase 6: Post-Spec Action
 
@@ -263,10 +303,10 @@ Then generate the task breakdown from the spec's dependency graph and implementa
 
 ## Resume Behavior
 
-If a `.interview-state.json` file exists next to the input/output path:
+If a state file (`.interview.json`, or a legacy `.interview-state.json`) exists next to the input/output path:
 1. Read the state file
-2. **Re-validate against current codebase** — Check if code changes invalidate any previous answers
-3. Flag stale answers and re-ask those specific questions
+2. **Re-validate against current codebase** — run the `VERIFY.md` protocol against the spec. Do not improvise a second drift mechanism here; `--verify` is that mechanism, and two divergent implementations of the same check will disagree
+3. Findings map back to coverage areas through their claims' `area` tag — reset exactly the drifted areas to `pending` and re-ask only those questions
 4. Continue from where the interview left off
 5. Show the user what was already covered vs. what needs re-validation
 6. If `previewUrl` is set but the spec was not finalized, ask whether to continue the preview review — redeploy to the same link by passing the saved URL as the Artifact tool's `url` parameter — or start fresh
