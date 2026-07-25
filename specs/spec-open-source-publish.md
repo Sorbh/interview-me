@@ -17,7 +17,7 @@ The skill currently exists as a single file (`SKILL.md`) in a local Claude Code 
 - Include a speed-run GIF demo and abbreviated sample output to showcase the tool
 
 ### Non-Goals
-- No examples/ or docs/ folders — keep it minimal
+- No examples/ or docs/ folders — keep it minimal (relaxed by D13: `specs/` holds the skill's own output as worked examples)
 - No CI/CD, no build system, no dependencies
 - No contribution workflow initially (no CONTRIBUTING.md)
 - Not building a website or landing page
@@ -34,6 +34,10 @@ interview-me/
 │       ├── SKILL.md             # Interview protocol (Phases 1–6) + dispatch
 │       ├── VERIFY.md            # Drift-detection protocol (`--verify`)
 │       └── STYLE_PRESETS.md     # HTML/CSS template for the Artifact preview
+├── specs/
+│   ├── README.md                # Frames these as worked examples, not internal docs
+│   ├── spec-*.md                # Specs this skill wrote for its own development
+│   └── .spec-*.interview.json   # Tracked baseline + accepted-drift ledger per spec
 ├── assets/
 │   └── interview-me-preview.gif # Speed-run GIF of a full interview session
 ├── .gitignore                   # Ignores the regenerable scan cache and local previews
@@ -41,7 +45,9 @@ interview-me/
 └── LICENSE                      # MIT License
 ```
 
-**Structural principle.** The repo is still minimal, but "minimal" now means *no directory without a consumer* rather than *one file*. `.claude-plugin/` exists because Claude Code's plugin installer reads it; `skills/interview-me/` exists because the plugin loader requires that path. Neither is organizational preference — remove either and installation breaks. There is still no `examples/`, no `docs/`, no CI, and no build step.
+**Structural principle.** The repo is still minimal, but "minimal" now means *no directory without a consumer* rather than *one file*. `.claude-plugin/` exists because Claude Code's plugin installer reads it; `skills/interview-me/` exists because the plugin loader requires that path. Neither is organizational preference — remove either and installation breaks. There is still no CI and no build step.
+
+**`specs/` is the one exception, and it is a documentation choice.** No loader reads it — it fails the consumer test above. It exists because the specs have to be tracked for `--verify` to have a baseline that survives a clone (D17 in `spec-verify-mode.md`), and tracked-in-root reads as internal clutter in a public repo. Grouping them under a directory with a README turns "why is this design doc in my clone" into "this is sample output." That is worth one directory. It does not license a second one.
 
 **Resource-file budget.** A skill may split into resource files when a section is read *on demand* rather than every invocation. `VERIFY.md` (only read when `--verify` is passed) and `STYLE_PRESETS.md` (only read when the user opts into a preview) both qualify. Content read on every invocation stays in `SKILL.md`. This is the test for any future split — not file length.
 
@@ -171,3 +177,4 @@ Steps 1-7 can be done in this session. Step 8 requires the user to record the GI
 | D10 | GitHub tags | AI-focused | claude-code, claude, ai-tools, llm, prompt-engineering, specification, developer-tools | Interview | 2026-02-21 |
 | D11 | Repo structure | Plugin layout, minimal by consumer | Plugin distribution requires `.claude-plugin/` and `skills/<name>/`; "minimal" is redefined as no directory without a consumer, superseding D3 | Drift Accepted | 2026-07-25 |
 | D12 | Skill file splitting | On-demand reads only | `VERIFY.md` and `STYLE_PRESETS.md` load only when their mode is triggered; always-read content stays in `SKILL.md` | Drift Accepted | 2026-07-25 |
+| D13 | Spec placement | `specs/` with a framing README | Specs must be tracked so `--verify` has a baseline surviving a clone (D17, spec-verify-mode), but tracked-in-root reads as internal clutter in a public repo. Knowingly fails D11's consumer test — a documentation choice, not a structural one. Relaxes the examples/docs non-goal | Interview | 2026-07-26 |

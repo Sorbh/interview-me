@@ -186,7 +186,7 @@
         "id": "C5",
         "type": "constraint",
         "area": "Goals & Non-Goals",
-        "quote": "No examples/ or docs/ folders — keep it minimal",
+        "quote": "No examples/ or docs/ folders — keep it minimal (relaxed by D13: `specs/` holds the skill's own output as worked examples)",
         "expectedPaths": [
           "examples/",
           "docs/",
@@ -281,6 +281,33 @@
         "searchTerms": [
           "Read `VERIFY.md`",
           "Read `STYLE_PRESETS.md`"
+        ]
+      },
+      {
+        "id": "C12",
+        "type": "component",
+        "area": "Repo Structure",
+        "quote": "specs/\n│   ├── README.md                # Frames these as worked examples, not internal docs",
+        "expectedPaths": [
+          "specs/README.md",
+          "specs/spec-open-source-publish.md",
+          "specs/spec-verify-mode.md"
+        ],
+        "searchTerms": [
+          "specs/",
+          "worked examples"
+        ]
+      },
+      {
+        "id": "C13",
+        "type": "decision",
+        "area": "Repo Structure",
+        "quote": "`specs/` is the one exception, and it is a documentation choice. No loader reads it — it fails the consumer test above.",
+        "expectedPaths": [
+          "specs/README.md"
+        ],
+        "searchTerms": [
+          "specs/README.md"
         ]
       }
     ]
