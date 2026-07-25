@@ -453,6 +453,18 @@ Set `capturedAtCommit` to `HEAD` **only** when the spec was reconciled in Step 1
 
 Skip the cache write entirely when not in a git repository; there is no stable key to invalidate against.
 
+### The baseline SHA cannot be written in the same commit it names
+
+`capturedAtCommit` must point at the commit that **carries the reconciled spec**. That commit does not exist yet while Step 12 is running, so there is no value to write. Resolve it in this order:
+
+1. Commit the reconciled spec.
+2. Read the resulting SHA — `git rev-parse --short HEAD`.
+3. Write it into `capturedAtCommit` and `baseline.capturedAtCommit`, and commit that as a **separate** follow-up.
+
+**Never `git commit --amend` after step 3.** Amending replaces the SHA, and the value just written now names a commit that no longer exists — which Step 3 reads as "`capturedAtCommit` unreachable" and silently downgrades every future run to a full scan. The same trap applies to rebasing or squashing the reconciliation commit afterward.
+
+A two-commit baseline update is correct and intended: the state file lands one commit *after* the spec it describes. If `--verify` is not committing on the user's behalf, write nothing here — leave `capturedAtCommit` at its old value and tell the user which SHA to set it to once they commit. A stale-but-reachable SHA costs one full scan; an unreachable one costs a full scan on every run forever.
+
 ---
 
 ## Edge cases
