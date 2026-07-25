@@ -1,10 +1,10 @@
 {
   "specName": "spec-open-source-publish",
-  "timestamp": "2026-02-21T00:00:00Z",
+  "timestamp": "2026-07-25T00:00:00Z",
   "status": "completed",
   "sourceIssue": null,
   "previewUrl": null,
-  "capturedAtCommit": "c481f2f",
+  "capturedAtCommit": "66fde95",
   "coverageMap": {
     "Vision": "done",
     "Repo Structure": "done",
@@ -128,19 +128,19 @@
     }
   ],
   "baseline": {
-    "derivedFrom": "spec-prose",
-    "capturedAtCommit": "c481f2f",
+    "derivedFrom": "spec-prose+drift-correction",
+    "capturedAtCommit": "66fde95",
     "claims": [
       {
         "id": "C1",
         "type": "component",
         "area": "Repo Structure",
-        "quote": "interview-me/\n\u2502   \u2514\u2500\u2500 SKILL.md          # The complete skill definition",
+        "quote": "skills/\n│   └── interview-me/\n│       ├── SKILL.md             # Interview protocol (Phases 1–6) + dispatch",
         "expectedPaths": [
-          "interview-me/SKILL.md"
+          "skills/interview-me/SKILL.md"
         ],
         "searchTerms": [
-          "interview-me/SKILL.md",
+          "skills/interview-me/SKILL.md",
           "SKILL.md"
         ]
       },
@@ -148,12 +148,12 @@
         "id": "C2",
         "type": "component",
         "area": "GIF Demo",
-        "quote": "assets/\n\u2502   \u2514\u2500\u2500 demo.gif           # Speed-run GIF of a full interview session",
+        "quote": "assets/\n│   └── interview-me-preview.gif # Speed-run GIF of a full interview session",
         "expectedPaths": [
-          "assets/demo.gif"
+          "assets/interview-me-preview.gif"
         ],
         "searchTerms": [
-          "demo.gif",
+          "interview-me-preview.gif",
           "assets/"
         ]
       },
@@ -186,7 +186,7 @@
         "id": "C5",
         "type": "constraint",
         "area": "Goals & Non-Goals",
-        "quote": "No examples/ or docs/ folders \u2014 keep it minimal",
+        "quote": "No examples/ or docs/ folders — keep it minimal",
         "expectedPaths": [
           "examples/",
           "docs/",
@@ -218,20 +218,72 @@
         "id": "C7",
         "type": "decision",
         "area": "Repo Structure",
-        "quote": "Minimal (match cache-audit) | Single-file skill doesn't warrant complexity",
-        "expectedPaths": [],
+        "quote": "Plugin layout, minimal by consumer | Plugin distribution requires `.claude-plugin/` and `skills/<name>/`",
+        "expectedPaths": [
+          ".claude-plugin/plugin.json",
+          ".claude-plugin/marketplace.json"
+        ],
         "searchTerms": [
-          "cache-audit"
+          ".claude-plugin",
+          "plugin.json",
+          "marketplace.json"
+        ]
+      },
+      {
+        "id": "C8",
+        "type": "component",
+        "area": "Repo Structure",
+        "quote": ".claude-plugin/\n│   ├── plugin.json              # Plugin manifest — name, version, description\n│   └── marketplace.json         # Marketplace listing for `/plugin marketplace add`",
+        "expectedPaths": [
+          ".claude-plugin/plugin.json",
+          ".claude-plugin/marketplace.json"
+        ],
+        "searchTerms": [
+          "plugin.json",
+          "marketplace.json"
+        ]
+      },
+      {
+        "id": "C9",
+        "type": "component",
+        "area": "Repo Structure",
+        "quote": "VERIFY.md            # Drift-detection protocol (`--verify`)\n│       └── STYLE_PRESETS.md     # HTML/CSS template for the Artifact preview",
+        "expectedPaths": [
+          "skills/interview-me/VERIFY.md",
+          "skills/interview-me/STYLE_PRESETS.md"
+        ],
+        "searchTerms": [
+          "VERIFY.md",
+          "STYLE_PRESETS.md"
+        ]
+      },
+      {
+        "id": "C10",
+        "type": "component",
+        "area": "Repo Structure",
+        "quote": ".gitignore                   # Ignores the regenerable scan cache and local previews",
+        "expectedPaths": [
+          ".gitignore"
+        ],
+        "searchTerms": [
+          ".verify-cache.json",
+          ".preview-"
+        ]
+      },
+      {
+        "id": "C11",
+        "type": "constraint",
+        "area": "Repo Structure",
+        "quote": "A skill may split into resource files when a section is read *on demand* rather than every invocation.",
+        "expectedPaths": [
+          "skills/interview-me/SKILL.md"
+        ],
+        "searchTerms": [
+          "Read `VERIFY.md`",
+          "Read `STYLE_PRESETS.md`"
         ]
       }
-    ],
-    "legacyCodebaseAnalysis": {
-      "skillLocation": "~/.claude/skills/interview-me/SKILL.md",
-      "skillSize": "150 lines, 7028 bytes",
-      "dependencies": "None - uses built-in Claude Code tools only",
-      "referenceRepo": "https://github.com/ussumant/cache-audit",
-      "targetRepo": "https://github.com/Sorbh/interview-me.git"
-    }
+    ]
   },
   "driftLedger": [],
   "feedbackRounds": [],

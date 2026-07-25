@@ -196,12 +196,18 @@ git diff --name-status -M --find-renames=40% <capturedAtCommit>..HEAD
 R092  interview-me/SKILL.md  skills/interview-me/SKILL.md
 ```
 
-For every claim with verdict `not-found` whose `expectedPaths` match a rename **source**, and whose rename **target** appears in Fork B's unmatched inventory:
+For every claim whose verdict is **`not-found` or `partial`**, whose `expectedPaths` match a rename **source**, and whose rename **target** appears in Fork B's unmatched inventory:
 
 - collapse both into **one** finding, `kind: "relocated"`, carrying git's similarity score as evidence
 - remove the target from the unmatched-inventory set so it does not also surface as `exceeded`
 
+**`partial` belongs in this rule, not just `not-found`.** A relocation is the single most natural cause of a `partial` verdict: the artifact satisfies the substance of the claim and fails only on path, so a correctly-reasoning Fork A reports `partial` rather than `not-found`. Gating rename reconciliation on `not-found` alone makes it miss its own primary case.
+
 Git's similarity scoring is real evidence rather than model inference, and it returns the identical answer on every run — which is also what keeps the Step 7 fingerprint stable.
+
+### Set the threshold explicitly
+
+`--find-renames=40%` is deliberate; do not fall back to git's implicit 50%. A spec's file gets moved *and* substantially rewritten in the same window, and similarity decays fast — a single 74-line addition to a 289-line file drove one real rename here from R062 to R046. At the default threshold git stops reporting it as a rename at all, the move degrades to an add plus a delete, and the report emits exactly the `missing` + `exceeded` pair this step exists to prevent.
 
 ### Fallback: correlation
 
@@ -218,10 +224,36 @@ Two orthogonal axes.
 | `kind` | Trigger | Default severity |
 |---|---|---|
 | `missing` | Claim `not-found`, and no rename or correlation explains it | major |
-| `relocated` | Matched to a git rename or a confident correlation | minor |
-| `exceeded` | Inventory artifact with no claim behind it | minor |
+| `relocated` | `not-found` or `partial` matched to a git rename or a confident correlation | minor |
+| `incomplete` | Claim `partial`, and no relocation explains the gap | major |
+| `exceeded` | Inventory artifact with no claim behind it, after the exclusions below | minor |
 | `contradicted` | Evidence that the opposite decision was made in code | major |
 | `unverifiable` | Claim has no code artifact by its nature | minor |
+
+### Exclude these from the unmatched-inventory set
+
+Fork B is blind by design, so it faithfully reports things that are not candidates for `exceeded`. Subtract all of the following **before** classifying, and never report them:
+
+- **The spec under verification.** Left in, a spec is reported as drift from itself. This is not hypothetical — it happens on the very first run against any spec that lives in its own repo.
+- **Sibling specs and every state file** — `spec-*.md`, `.*.interview.json`, `.*.verify-cache.json`, `.*.interview-state.json`. These are this tool's own output. A spec does not claim the existence of the artifacts that describe it.
+- **Local editor and agent config** — `.claude/`, `.vscode/`, `.idea/`, and equivalents. Environment, not product. Flag one of these only if it contains something genuinely alarming, in which case it is a Step 8 security finding rather than `exceeded`.
+- **External tools already implied by the spec's own instructions.** If the spec tells the reader to run `git` or `gh`, Fork B listing them as dependencies is not drift. Fork B uses a broader definition of "dependency" than a spec's no-dependencies constraint usually means — reconcile toward the claim's evident intent, and say so in the report rather than raising a finding.
+
+The general rule: `exceeded` means **product** that outgrew the spec. Scaffolding, tool output, and environment are not product. Without these exclusions, `exceeded` fills with the tool's own exhaust and the signal is gone.
+
+### Every verdict must map to a kind
+
+Fork A can return five verdicts. Each one has exactly one destination, and **there is no fallthrough**:
+
+| Fork A verdict | Becomes |
+|---|---|
+| `implemented` | no finding |
+| `not-found` | `relocated` if Step 6 explains it, else `missing` |
+| `partial` | `relocated` if Step 6 explains it, else `incomplete` |
+| `contradicted` | `contradicted` |
+| `unverifiable` | `unverifiable` |
+
+A verdict with no matching row is a **bug in this protocol, not a claim to discard**. An audit that silently drops a verdict prints "0 findings" while real drift sits in the verdict set — the worst failure mode available to it. If you encounter a verdict this table does not cover, report it as `incomplete` with `confidence: "needs-human"` and say in the report that the protocol did not anticipate it.
 
 Severity uses **`critical | major | minor`** — the same vocabulary as the Phase 3 red-team finding schema. Do not introduce a second severity system.
 
@@ -446,8 +478,9 @@ Skip the cache write entirely when not in a git repository; there is no stable k
 1. Steps 0–10 write nothing.
 2. No finding survives without `file:line` evidence, or `searchesTried` for `missing`.
 3. Fork B never sees the spec.
-4. Renames are reconciled before classification, never after.
-5. Fingerprints, never sequence numbers, key the ledger.
-6. Security findings cannot be batch-dismissed, and accepting one requires a written rationale.
-7. Claims are quoted verbatim from the spec, never paraphrased.
-8. `--verify` never edits source code.
+4. Renames are reconciled before classification, never after, and consider `partial` as well as `not-found`.
+5. Every Fork A verdict maps to exactly one kind. A dropped verdict is a bug.
+6. Fingerprints, never sequence numbers, key the ledger.
+7. Security findings cannot be batch-dismissed, and accepting one requires a written rationale.
+8. Claims are quoted verbatim from the spec, never paraphrased.
+9. `--verify` never edits source code.
